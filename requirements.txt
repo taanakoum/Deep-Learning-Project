@@ -9,3 +9,4 @@ tqdm
 pyyaml
 ipywidgets
 nbformat
+streamlit

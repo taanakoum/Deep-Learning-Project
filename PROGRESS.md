@@ -68,3 +68,5 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] Notebooks consolidated to 01 data / 02 relevance / 03 serendipity+explore+demo (+ Colab); demo verified (lists differ at lambda<1); all tests pass
 - [x] README rewritten for teammates (layout, setup, how to run, evaluation design, results so far, limitations)
 - [x] F1-F5 run_relevance_final.py seeds 42/123/2026 (test refit NDCG@10): BPR .106, NeuMF .109, NeuMF-pre .116 (paired vs BPR +.007/+.013/+.012, 2 of 3 CIs exclude 0), RecentPop .153, hybrids ~.16. RQ1 answered positively for NeuMF-pre.
+- [x] Streamlit demo app/streamlit_app.py (plan step 11): sliders lambda/eta/D measure/unpopularity, per-movie R/S/D + genre/popularity explanation, list comparison metrics; demo.py caches all scores (pickle) so sliders never call the model. Verified headless with streamlit AppTest: no exceptions; lambda=1 -> 10/10 overlap with conventional; median likes 610 -> 3 as lambda 1 -> 0.
+- [x] README: contribution + conclusion section, demo instructions

@@ -45,6 +45,7 @@ notebooks/
   02_relevance_models.ipynb
   03_serendipity_explore_demo.ipynb   (includes the interactive λ slider demo)
   colab_full_run.ipynb                (full-data run + paper reproduction on a Colab GPU)
+app/streamlit_app.py   interactive Explore Mode demo (sliders for λ, η, unexpectedness measure, unpopularity)
 tests/                 unit tests (run each with python tests/<file>.py)
 results/               result JSONs, logs, tables.md, figures/
 make_notebooks.py, make_colab.py   build the notebooks and the Colab bundle (colab/*.zip, not in git)
@@ -74,6 +75,12 @@ python make_figures.py                                # → results/tables.md, r
 
 Results persist on Drive, and `run_full.py` resumes after a disconnect. Download `results_full.zip`, unzip it into `results_full/`, then run `python src/make_figures.py results_full/results`.
 
+**Demo (after the backbone exists in `checkpoints/neumf_backbone.pt`):**
+```bash
+streamlit run app/streamlit_app.py
+```
+The first start scores the catalogue once (a few seconds) and caches the result in `checkpoints/demo_cache_40.pkl`. After that, every slider move only re-weights cached scores; no model is called. For each movie the app shows its relevance, serendipity and unexpectedness scores and a plain-language reason (familiar or new genres, how well known it is). It also compares the Explore list with the conventional list: overlap, popularity, genre diversity.
+
 **Tests:**
 ```bash
 for t in tests/*.py; do python $t; done
@@ -90,6 +97,24 @@ They cover the metrics, models, NeuMF-pre blending, frozen-backbone invariance (
   In both, NDCG@3 is reported *relative to a random ranking* with user-bootstrap 95% CIs. The SerRec head is evaluated with 5-fold, user-grouped cross-fitting.
 - **Model selection.** All hyperparameters, λ and η are chosen on validation only; test is used once. λ/η are chosen at matched accuracy: at most 5% (strict) or 10% (lenient) NDCG@10 loss on validation.
 - **An important property of the data.** Each user's judged movies are their *least popular liked* movies (dataset README). Popularity is therefore built into the labels, so we always compare against popularity and unpopularity baselines and control for popularity explicitly.
+
+## Contribution and conclusion
+**Contributions**
+1. **Explore Mode system.** A NeuMF-pre relevance backbone, a frozen-backbone SerRec serendipity head (relevance scores provably unchanged), three unexpectedness measures and a controllable λ/η re-ranker, with an interactive demo.
+2. **Leakage-free evaluation of serendipity on Serendipity-2018.**
+   - A global temporal split;
+   - two survey protocols, scored relative to random with bootstrap CIs;
+   - matched-accuracy selection of λ/η on validation, tested once.
+3. **Independent reproduction of SerRec (CIKM 2018), with 20 user splits instead of one.** The method ranking reproduces, but SerRec is statistically indistinguishable from ranking unpopular movies first.
+4. **Diagnosis of the popularity confound**, using two controls:
+   - a regression showing that the models' apparent serendipity signal disappears once popularity is controlled;
+   - a shuffled-history control showing that history-based unexpectedness is not personal on this data.
+
+**Conclusion.**
+- On a leakage-free split, a pretrained NeuMF (NeuMF-pre) is a better relevance model than BPR-MF.
+- Its representations do "transfer" to serendipity labels, but only to the extent that the labels encode item unpopularity. This is a consequence of how the dataset's survey was built: it asked about each user's least popular liked movies.
+- Explore Mode therefore works as a transparent control for diversity, catalogue coverage and long-tail exposure. Offline survey labels from this dataset cannot validate it as a serendipity booster.
+- Future work: popularity-controlled serendipity labels, or an online user study.
 
 ## Results so far
 Full tables are in [results/tables.md](results/tables.md). Everything below comes from the **local subsample** (7,451 users, 14,424 movies, 940K ratings; 1,756 survey pairs, 153 survey users with a positive) unless marked otherwise. The full-data Colab numbers will replace the relevance results once that run finishes.
