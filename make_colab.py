@@ -63,5 +63,13 @@ for p in ('strict', 'serrec'):
 print(pd.DataFrame(f['transfer']['serrec']).T)"""),
  code("!zip -qr results_full.zip results checkpoints/neumf_backbone.pt checkpoints/bpr.pt checkpoints/repro/*.pt\nfrom google.colab import files; files.download('results_full.zip')"),
 ]
+# every cell after the first re-establishes its own state, so cells can be pasted/rerun independently after a runtime restart
+PRE = "import os, json, pandas as pd\nWORK = '/content/drive/MyDrive/explore_mode'; os.chdir(WORK)\n"
+PRE_B = PRE + "os.environ['EXPLORE_CONFIG'] = f'{WORK}/config_full.yaml'   # full-dataset config for Part B\n"
+part_b = False
+for c in cells[2:]:
+    if c.cell_type == "markdown":
+        part_b = part_b or "Part B" in c.source; continue
+    c.source = (PRE_B if part_b else PRE) + c.source.replace("os.environ['EXPLORE_CONFIG'] = f'{WORK}/config_full.yaml'\n", "")
 n = nbf.v4.new_notebook(); n.cells = cells; n.metadata["accelerator"] = "GPU"; nbf.write(n, R / "notebooks/colab_full_run.ipynb")
 print("bundle + notebook written")
