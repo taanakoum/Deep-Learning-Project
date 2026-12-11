@@ -37,18 +37,18 @@ import urllib.request, zipfile
 !pip -q install pyarrow pyyaml scikit-learn scipy
 for d in ('data/raw', 'results', 'checkpoints'): os.makedirs(d, exist_ok=True)
 if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):
-    # files.grouplens.org serves an incomplete TLS chain, so Python/wget downloads fail certificate verification.
-    # Use your own copy: put colab/serendipity_data.zip in MyDrive/explore_mode/ (drag it in drive.google.com).
-    if os.path.exists('serendipity_data.zip'):
+    if os.path.exists('serendipity_data.zip'):   # optional: your own copy on Drive
         zipfile.ZipFile('serendipity_data.zip').extractall('data/raw')
     else:
-        try:
-            url = 'https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip'
-            print('downloading ~182 MB ...'); urllib.request.urlretrieve(url, '/content/s.zip')
-            with zipfile.ZipFile('/content/s.zip') as z:
-                for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'): z.extract(f'serendipity-sac2018/{f}', 'data/raw')
-        except Exception as e:
-            raise SystemExit(f'Download failed ({e}). Upload colab/serendipity_data.zip to MyDrive/explore_mode/ and rerun this cell.')
+        # The system CA store lacks GroupLens' emSign root; the current Mozilla bundle (certifi) has it -> full TLS verification kept.
+        !pip -q install --upgrade certifi
+        import ssl, certifi, shutil
+        url = 'https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip'
+        print('downloading ~182 MB ...')
+        with urllib.request.urlopen(url, context=ssl.create_default_context(cafile=certifi.where())) as r, open('/content/s.zip', 'wb') as f:
+            shutil.copyfileobj(r, f)
+        with zipfile.ZipFile('/content/s.zip') as z:
+            for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'): z.extract(f'serendipity-sac2018/{f}', 'data/raw')
 print(os.listdir('data/raw/serendipity-sac2018'))"""),
  code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
  md("""## Part A: SerRec reproduction
