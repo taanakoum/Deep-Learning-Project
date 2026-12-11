@@ -29,7 +29,11 @@ for s_, rc in (("val", rv), ("test", rt)):
     us = ctx.users[s_]; r, _ = relevance_metrics(np.tile(rc, (len(us), 1)), ctx.mask(s_, us), ctx.targets(s_, us), 10)
     res["RecentPop"][s_] = {k: float(v) for k, v in r.items()}; res["RecentPop"][f"sampled_{s_}"] = eval_sampled(Const(rc), inter, ctx, s_)
 print("RecentPop", res["RecentPop"]["test"]["ndcg"], flush=True)
+RF = ROOT / "results/full_relevance.json"; prev = json.loads(RF.read_text()) if RF.exists() else {}
 def fit(name, m, kind="neumf", lr=None, optim="adamw"):
+    if name in prev and prev[name].get("val") and (C / f"{name}.pt").exists():   # resume after a Colab disconnect
+        m.load_state_dict(torch.load(C / f"{name}.pt", map_location="cpu")); res[name] = prev[name]
+        RF.write_text(json.dumps(res, indent=1, default=float)); print(name, "loaded from checkpoint (resume)", flush=True); return m
     set_seed(cfg["seed"]); h = train_model(m, kind, inter, ctx, cfg, C / f"{name}.pt", device=DEVICE, lr=lr, optim=optim, log=lambda x: print(name, x, flush=True))
     m.cpu(); evaluate(m, name, h); return m
 fit("bpr", BPRMF(N, M, DG), "bpr", lr=0.003)
