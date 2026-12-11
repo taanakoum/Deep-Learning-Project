@@ -94,13 +94,15 @@ They cover the metrics, models, NeuMF-pre blending, frozen-backbone invariance (
 ## Results so far
 Full tables are in [results/tables.md](results/tables.md). Everything below comes from the **local subsample** (7,451 users, 14,424 movies, 940K ratings; 1,756 survey pairs, 153 survey users with a positive) unless marked otherwise. The full-data Colab numbers will replace the relevance results once that run finishes.
 
-**RQ1, relevance**
-- NeuMF trained from scratch is worse than BPR-MF (test NDCG@10 0.085 vs 0.098, 3 seeds).
-- NeuMF-pre (GMF and MLP pretrained separately, as the NCF paper does) closes the gap and is selected as the backbone on validation:
-  - val 0.082 ± 0.001, against 0.077 for NeuMF from scratch;
-  - test 0.102 ± 0.006.
-- A recent-popularity baseline is strong (≈0.149) because of temporal drift.
-- The tuned 3-seed comparison (`run_relevance_final.py`) is running.
+**RQ1, relevance (tuned on validation, 3 seeds, test after a train+val refit, NDCG@10)**
+
+| Popularity | ItemKNN | BPR-MF | NeuMF | **NeuMF-pre** | RecentPop | NeuMF + recency |
+|---|---|---|---|---|---|---|
+| 0.074 | 0.105 | 0.106 ± .003 | 0.109 ± .006 | **0.116 ± .006** | 0.153 | 0.162 |
+
+- With matched tuning, **NeuMF-pre beats BPR-MF in all 3 seeds**. The paired user-bootstrap difference is +0.007, +0.013 and +0.012; the last two have CIs that exclude 0. NeuMF from scratch is level with BPR.
+- NeuMF-pre also has the best validation score, which is why it is the backbone.
+- Recent popularity is very strong, because the split is temporal. Adding a recency term (weight chosen on validation) lifts every model to about 0.16.
 
 **SerRec paper reproduction (Colab, all 10M ratings, 20 user splits), NDCG@3**
 
@@ -138,7 +140,7 @@ Full tables are in [results/tables.md](results/tables.md). Everything below come
 ## Remaining work
 See `PROGRESS.md` for the full log.
 - [ ] Full-data Colab run (`run_full.py`, `run_final.py`), plus the reproduction sensitivity cell (assumed negatives drawn from unrated movies).
-- [ ] Finish the tuned 3-seed relevance comparison locally.
+- [x] Tuned 3-seed relevance comparison (local): NeuMF-pre > BPR.
 - [ ] Final figures and tables from the full-data JSONs, slides and report.
 
 ## Deviations and limitations
