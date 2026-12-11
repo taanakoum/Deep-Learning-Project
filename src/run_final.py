@@ -61,6 +61,33 @@ for proto, Ld in (("strict", strict_lists(a)), ("serrec", serrec_lists(a, inter)
     out["scorers"] = {nm: {f"ndcg{k}": E.summary(m[r_, i_], k) for k in E.ks} for nm, m in sc.items()}
     out["explore"] = {f"{c}@{lam}": {f"ndcg{k}": E.summary(combo(norm, lam, parts)[r_, i_], k) for k in E.ks} for c, parts in COMBOS.items() for lam in LAMS}
     res[proto] = out; print(proto, "done", flush=True)
+# ---------- RQ2 transfer recheck on this backbone, both protocols (5-fold user-grouped cross-fitting)
+from sklearn.metrics import average_precision_score
+tr = {}
+for proto, Ld in (("strict", strict_lists(a)), ("serrec", serrec_lists(a, inter))):
+    E = ListEval(Ld); r_, i_ = np.array([row[u] for u in Ld.u]), Ld.i.values; yl = Ld.y.values
+    fl = np.array([fold[u] for u in Ld.u])
+    Zp = encode_pairs(neumf, Ld.u.values, i_)
+    Zr = []
+    for sd_ in (1000, 1001, 1002):
+        set_seed(sd_); Zr.append(encode_pairs(NeuMF(N, M).eval(), Ld.u.values, i_))
+    ex = np.c_[SB["Dn"][r_, i_], SB["Dg"][r_, i_], SB["Dc"][r_, i_]]; ex = np.nan_to_num(ex, nan=np.nanmean(ex))
+    Xp = torch.tensor(np.c_[ex, lpop[i_]], dtype=torch.float32); Xn = torch.tensor(ex, dtype=torch.float32)
+    feats = {"pretrained z": [Zp], "random frozen z (3 inits)": Zr, "explicit + popularity": [Xp], "explicit w/o popularity": [Xn],
+             "pretrained z + explicit w/o popularity": [torch.cat([Zp, Xn], 1)]}
+    out = {}
+    for nm, Zs in feats.items():
+        aps, n3 = [], []
+        for Z in Zs:
+            oof = np.zeros(len(Ld))
+            for j in range(5):
+                h = fit_head_lbfgs(Z, yl, fl != j, L2)
+                with torch.no_grad(): oof[fl == j] = h(Z[fl == j]).numpy()
+            aps.append(average_precision_score(yl, oof)); n3.append(E.summary(oof, 3))
+        out[nm] = dict(ap=float(np.mean(aps)), ndcg3=float(np.mean([x["ndcg"] for x in n3])), vs_random=float(np.mean([x["vs_random"] for x in n3])),
+                       ci=n3[0]["ci"], prevalence=float(yl.mean()))
+    tr[proto] = out
+res["transfer"] = tr; print("transfer done", flush=True)
 # ---------- full-catalog cost on fixed relevance users (val for lambda selection, test for reporting)
 hA = fit_head_lbfgs(Za, ya, np.ones(len(ya), bool), L2); cost = {}
 for split in ("val", "test"):

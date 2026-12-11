@@ -35,3 +35,12 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [ ] P2 D_cooc: SerenEnhance-style co-occurrence surprisal unexpectedness (train-only, own-user contribution removed); Spearman vs s5/s8; strict + SerRec protocols; as Explore D
 - [ ] P3 Beyond-accuracy (ItemCoverage@10, Tail%@10) for Explore sweep + diversity-segment analysis (narrow vs broad users)
 - [ ] P4 Consolidated report README, final figures, notebooks + demo updated
+
+## Phase 2b (merged with external review plan: matched tuning, refit, recency, NCF protocol, strong baselines)
+- [x] train.py: explicit per-batch embedding L2 (Rendle et al. 2020), K/epochs/patience overrides, train+val refit mode (tests/test_train_options.py)
+- [x] baselines.py: ItemKNN (train-only cosine), recent counts, NCF leave-latest-out protocol (100 sampled negatives)
+- [ ] F0 run_tuning.py: same sequential grid for BPR & NeuMF (K, dim, L2), 40 ep / patience 5, val only
+- [ ] F1 NeuMF-pre seeds (running, untuned config) + NeuMF-pre on tuned config
+- [ ] F2/F3/F4/F5 run_relevance_final.py: 3 seeds, val-selected epochs, train+val refit for test, RecentPop, hybrid (logit + beta*log1p(recent), beta on val), ItemKNN, NCF-protocol column, paired bootstrap NeuMF-BPR
+- [ ] Backbone choice by val -> run_final.py (train-only backbone for survey work: a refit model would have trained on the assumed-negative window)
+- Skipped: F6 data-scale rerun (20K users) - cost; embedding-dropout grid.
