@@ -17,3 +17,6 @@ Model policy: Sonnet default; escalate to Opus/Fable for planning/complex.
 
 ## Log
 - 2026-12-11: T0 done. T1 BLOCKED: TLS cert verification fails for files.grouplens.org (Python, curl, PowerShell). Not bypassing verification without user approval. Deps installed (torch CPU-only; MX450 GPU not usable by this build).
+- T3/T4 done+tested (tests/). T5 done: BPR & NeuMF trained, 15s/epoch CPU. validation_users raised 300->1000 (only 718 eligible) because 300 was too noisy. lr in {0.001,0.003} picked by val NDCG. Honest finding: NeuMF ~ BPR ~ close to popularity on this hard temporal split (val NDCG ~0.05-0.066); noisy, report as-is, consider extra seeds.
+- T6 done (src/serrec.py, run_serrec.py): 25 trainable params verified. AP test: pretrained 0.125, random-frozen 0.141, prevalence 0.123 -> NO transfer benefit on test (n=447, 55 pos; very noisy). Features standardised w/ train stats (documented deviation). Report honestly; add multi-seed control + bootstrap CI.
+- T7 exploration.py written (centroids, emb/genre distance, normalize, explore modes), unit-checked.
