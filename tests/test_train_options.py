@@ -14,7 +14,7 @@ class Spy(BPRMF):
     def forward(self, u, i):
         if i.dim() == 1: seen.extend(zip(u.tolist(), i.tolist()))
         return super().forward(u, i)
-train_model(Spy(3, 6), "bpr", inter, Ctx(), cfg, "C:/Users/ali_a/AppData/Local/Temp/claude/s/623666996348/scratchpad/t.pt", log=lambda x: None, refit_epochs=2)
+train_model(Spy(3, 6), "bpr", inter, Ctx(), cfg, __import__("tempfile").gettempdir() + "/t.pt", log=lambda x: None, refit_epochs=2)
 assert (1, 3) not in seen and {(0, 0), (0, 1), (1, 2), (2, 4)} <= set(seen), seen
 s = NegSampler(inter[inter.split.isin(["train", "val"])], 6); neg = s.sample(np.array([0] * 200), 3, np.random.RandomState(0))
 assert not np.isin(neg, [0, 1]).any()

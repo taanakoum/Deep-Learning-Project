@@ -44,3 +44,9 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [ ] F2/F3/F4/F5 run_relevance_final.py: 3 seeds, val-selected epochs, train+val refit for test, RecentPop, hybrid (logit + beta*log1p(recent), beta on val), ItemKNN, NCF-protocol column, paired bootstrap NeuMF-BPR
 - [ ] Backbone choice by val -> run_final.py (train-only backbone for survey work: a refit model would have trained on the assumed-negative window)
 - Skipped: F6 data-scale rerun (20K users) - cost; embedding-dropout grid.
+
+## Phase 2c: Colab full-data runs (user runs on GPU)
+- [x] repro_serrec.py: paper-faithful SerRec reproduction (all 10M ratings, GMF8/MLP[64,32,16,8], 4 neg, frozen backbone + output-layer tuning, 5 assumed neg/user, 75/25 USER split, NDCG@1-10; 20 random splits for variability). Found: the paper's NDCG@1 values are multiples of 1/33, i.e. a per-user metric over ~33 test users, so the split is by user. CPU smoke test (200K rows, 1 epoch): Random .254, POP .033, UNPOP .437, SerRec .458, NoTL .298 (paper .326/.061/.502/.627/.542).
+- [x] run_full.py + config_full.yaml: our pipeline on all users (>=5 train ratings), GMF32/MLP64, K=4; leakage-free global split; laxer evaluation = NCF sampled protocol (1 vs 100 negatives, all eligible users) + full-catalog on 2,000-user samples; backbone picked on val. CPU smoke test passed (incl. run_final.py).
+- [x] notebooks/colab_full_run.ipynb + colab/explore_mode_bundle.zip (make_colab.py). Results persist to Drive; download results_full.zip -> put in results_full/ locally (don't overwrite results/).
+- [ ] User: run Colab notebook; then compare repro vs paper and full-data vs subsample results.

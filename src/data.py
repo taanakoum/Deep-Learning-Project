@@ -53,7 +53,7 @@ def prepare(cfg=None, extra_users=None):
     survey_users = set(ans.userId) & ok_users
     pool = np.array(sorted(ok_users - set(ans.userId)))
     n_extra = extra_users if extra_users is not None else d["additional_users"]
-    extra = set(rng.choice(pool, size=min(n_extra, len(pool)), replace=False))
+    extra = set(pool) if n_extra < 0 else set(rng.choice(pool, size=min(n_extra, len(pool)), replace=False))   # -1 = all users
     keep_u = survey_users | extra
     tr = tr[tr.userId.isin(keep_u)]
 

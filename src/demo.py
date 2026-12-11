@@ -10,7 +10,7 @@ from exploration import user_centroids, embedding_distance, cooc_surprisal, norm
 def build(ckpt, n_users=40, l2=10.0):
     cfg = load_config(); inter, a, mv = load_processed(); N, M = int(inter.u.max()) + 1, int(inter.i.max()) + 1
     ctx = EvalContext(inter, N, M, cfg); users = ctx.users["test"][:n_users]
-    m = NeuMF(N, M); m.load_state_dict(torch.load(ckpt)); m.eval()
+    m = NeuMF(N, M, cfg["model"]["gmf_dim"], cfg["model"]["mlp_embedding_dim"]); m.load_state_dict(torch.load(ckpt, map_location="cpu")); m.eval()
     for p in m.parameters(): p.requires_grad = False
     a = a.reset_index(drop=True); head = fit_head_lbfgs(encode_pairs(m, a.u.values, a.i.values), a.y_ser.values, np.ones(len(a), bool), l2)
     S = np.zeros((len(users), M), np.float32)

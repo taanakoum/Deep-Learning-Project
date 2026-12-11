@@ -11,8 +11,9 @@ from survey_eval import strict_lists, serrec_lists, ListEval
 ck = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "checkpoints/neumf.pt")
 cfg = load_config(); inter, a, mv = load_processed(); N, M = int(inter.u.max()) + 1, int(inter.i.max()) + 1
 ctx = EvalContext(inter, N, M, cfg); a = a.reset_index(drop=True); K = 10; L2 = 10.0; LAMS = cfg["exploration"]["lambda_values"]
-neumf = NeuMF(N, M); neumf.load_state_dict(torch.load(ck)); neumf.eval()
-bpr = BPRMF(N, M); bpr.load_state_dict(torch.load(ROOT / "checkpoints/bpr.pt")); bpr.eval()
+DG, DM = cfg["model"]["gmf_dim"], cfg["model"]["mlp_embedding_dim"]
+neumf = NeuMF(N, M, DG, DM); neumf.load_state_dict(torch.load(ck, map_location="cpu")); neumf.eval()
+bpr = BPRMF(N, M, DG); bpr.load_state_dict(torch.load(ROOT / "checkpoints/bpr.pt", map_location="cpu")); bpr.eval()
 for p in list(neumf.parameters()) + list(bpr.parameters()): p.requires_grad = False
 cnt = np.bincount(inter[(inter.split == "train") & (inter.rating >= 3.5)].i, minlength=M).astype(np.float32); lpop = np.log1p(cnt)
 G, _ = genre_matrix(mv); Gu = G / (np.linalg.norm(G, axis=1, keepdims=True) + 1e-8)
@@ -70,7 +71,7 @@ for proto, Ld in (("strict", strict_lists(a)), ("serrec", serrec_lists(a, inter)
     Zp = encode_pairs(neumf, Ld.u.values, i_)
     Zr = []
     for sd_ in (1000, 1001, 1002):
-        set_seed(sd_); Zr.append(encode_pairs(NeuMF(N, M).eval(), Ld.u.values, i_))
+        set_seed(sd_); Zr.append(encode_pairs(NeuMF(N, M, DG, DM).eval(), Ld.u.values, i_))
     ex = np.c_[SB["Dn"][r_, i_], SB["Dg"][r_, i_], SB["Dc"][r_, i_]]; ex = np.nan_to_num(ex, nan=np.nanmean(ex))
     Xp = torch.tensor(np.c_[ex, lpop[i_]], dtype=torch.float32); Xn = torch.tensor(ex, dtype=torch.float32)
     feats = {"pretrained z": [Zp], "random frozen z (3 inits)": Zr, "explicit + popularity": [Xp], "explicit w/o popularity": [Xn],
