@@ -26,3 +26,4 @@ Model policy: Sonnet default; escalate to Opus/Fable for planning/complex.
 - T7/T8 done (run_experiments.py -> results/experiments.json, main_table.csv). Spearman(D, s5): NeuMF 0.18, BPR 0.12, genre 0.09 (s8: .14/.08/.04). lambda* none satisfying 5% budget with serendipity gain for Genre & SerRec+Explore (report as null result).
 - T9 done (figures, 4 notebooks generated, demo code verified by script exec; nbconvert unavailable). T10 README done. Remaining optional: extra seeds, augmented head.
 - Extra seeds done (BPR .098, NeuMF .085 test NDCG@10; RecentPop .149). Opus diagnosis: head undertrained, survey NDCG@3 near chance (n small, selection bias), temporal drift. run_v2.py implements LBFGS head + cross-fit + random baseline; README revised. Transfer not demonstrated (CI includes 0).
+- SOG-inspired greedy baseline added (run_sog.py): lam=.8 ILD .62->.76 at NDCG .086->.083. README related-work/positioning added.
