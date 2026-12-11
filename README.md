@@ -57,3 +57,29 @@ Interpretation: relevance scores are *anti*-predictive of survey serendipity (Ne
 - **Auralist** (Zhang et al., 2012) motivates history-based unexpectedness; ours uses learned NeuMF GMF item embeddings (best correlation with s5, rho=0.18, still weak). **Interactive diversity field study (2023)** motivates user-controlled exploration, so a slider is not itself novel.
 - Contribution, stated modestly: integration and honest retrospective evaluation of NeuMF relevance, a SerRec-style head and controllable exploration on Serendipity-2018, with a random-baseline-relative survey metric. Findings are largely negative/inconclusive and limited by 153 evaluable survey users and the selection bias of the survey (all judged items were recommended by the original system).
 - Implementation is original code written for this project; community repositories (RecBole, NCF, Recommenders) were used only as conceptual references, no code copied.
+
+
+## Second revision: findings from the primary sources (dataset README, SerRec paper, SOG paper)
+What reading the sources changed (the papers' text was read from the PDFs; SerenEnhance, RecBole etc. were not reproduced):
+1. **Survey design (dataset README):** each user's five judged movies are the *least popular movies the user rated >=3.5* in Dec 2016-Mar 2017. So every judged item is already liked and unpopular: within a judged list there is no relevance contrast and little popularity contrast, which explains why survey-only ranking sits at chance (previous section).
+2. **SerRec's protocol (paper sec. 3.3):** it adds *assumed negatives* (5 random rated movies per user) and evaluates NDCG@1-10 on the resulting lists; its POP is below random and UNPOP is strong. Its head is tuned *to convergence* (we now do the same with LBFGS). Our earlier spec dropped assumed negatives; `src/run_v3.py` now evaluates **both** protocols. To avoid a leak (items the backbone was trained on look "familiar"), assumed negatives are sampled only from each user's val/test-window ratings, which the backbone never trained on. 3,921 pairs: 1,756 survey (244 positive) + 2,165 assumed negatives; 5-fold user-grouped cross-fitting, 153 users with a positive; NDCG relative to a random-permutation baseline (random N@3=0.265, N@10=0.525).
+3. **SOG's score (Kotkov et al.)** is a linear mix of relevance, diversity, dissimilarity-to-profile **and unpopularity**; our Explore score lacked the unpopularity term. Added as U = -log(1+count) in `run_v3.py`.
+
+| scorer (SerRec-style lists) | NDCG@3 (vs random; 95% CI) | NDCG@10 |
+|---|---|---|
+| Popularity | 0.100 (-0.165; CI -0.201..-0.125) | 0.424 |
+| InvPopularity | 0.447 (+0.182; CI +0.118..+0.239) | 0.639 |
+| BPR-MF R | 0.098 (-0.167; CI -0.203..-0.129) | 0.430 |
+| NeuMF R | 0.127 (-0.138; CI -0.177..-0.089) | 0.447 |
+| D NeuMF | 0.305 (+0.040; CI -0.014..+0.095) | 0.551 |
+| D genre | 0.311 (+0.046; CI -0.008..+0.102) | 0.553 |
+| D BPR | 0.382 (+0.117; CI +0.058..+0.176) | 0.610 |
+| head z (pretrained) | 0.415 (+0.150; CI +0.092..+0.206) | 0.620 |
+| head z (random frozen) | 0.231 (-0.034; CI -0.082..+0.015) | 0.510 |
+| head z+explicit (pretrained) | 0.422 (+0.157; CI +0.098..+0.218) | 0.632 |
+| explicit only (D_nm,D_gen,logpop) | 0.411 (+0.146; CI +0.085..+0.205) | 0.622 |
+| explicit w/o popularity (D_nm,D_gen) | 0.284 (+0.019; CI -0.033..+0.075) | 0.545 |
+| head z+explicit w/o pop | 0.406 (+0.141; CI +0.078..+0.197) | 0.617 |
+
+Reading: (i) the paper's qualitative pattern is reproduced: POP and relevance models are *below* random, UNPOP is strongly above. (ii) **Transfer works under this protocol** (pretrained-feature head +0.150 vs random-frozen -0.034), but (iii) an explicit 3-feature model with log-popularity gets the same lift (+0.146) and drops to chance without popularity (+0.019). The most economical explanation is that the transferred NeuMF features encode item popularity, which separates the survey's deliberately unpopular positives from assumed negatives; we have no evidence they capture more. This is consistent with SerRec's own remark that UNPOP is competitive and "popularity is the most important factor", and it is the same artifact that makes strict survey-only evaluation (previous section) show no transfer.
+**Explore with unpopularity** (F = lambda*R + (1-lambda)*mean(S,D,U)): on the lists, gains over random appear only at lambda<=0.6-0.7 (e.g. R+U lambda=0.6: +0.097), but full-catalog NDCG@10 at those settings falls from 0.086 to 0.03-0.05 (lambda=0.9 keeps 0.081 = 94%, with no list gain). **No lambda satisfies the 5% accuracy budget while improving survey-list serendipity**, so the relevance-preserving trade-off hypothesis is not supported; what the data support is that unpopularity, not learned unexpectedness, drives the survey signal. Note the SerRec protocol is popularity-confounded by construction, so these list gains should not be read as validated serendipity.
