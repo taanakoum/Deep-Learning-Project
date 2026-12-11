@@ -1,0 +1,124 @@
+Traceback (most recent call last):
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 124, in <module>
+    if sys.argv[1] == "pretrain": pretrain(int(sys.argv[2]), int(sys.argv[3]))
+                                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 31, in pretrain
+    d, um, im = load_all(); a = pd.read_csv(RAW / "answers.csv", encoding="utf-8-sig")
+                ~~~~~~~~^^
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 21, in load_all
+    t = pd.read_csv(RAW / "training.csv"); a = pd.read_csv(RAW / "answers.csv", encoding="utf-8-sig")
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
+    return _read(filepath_or_buffer, kwds)
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parsers/readers.py", line 620, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parsers/readers.py", line 1620, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parsers/readers.py", line 1880, in _make_engine
+    self.handles = get_handle(
+                   ~~~~~~~~~~^
+        f,
+        ^^
+    ...<6 lines>...
+        storage_options=self.options.get("storage_options", None),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/common.py", line 873, in get_handle
+    handle = open(
+        handle,
+    ...<3 lines>...
+        newline="",
+    )
+FileNotFoundError: [Errno 2] No such file or directory: '/content/drive/MyDrive/explore_mode/data/raw/serendipity-sac2018/training.csv'
+Traceback (most recent call last):
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 124, in <module>
+    if sys.argv[1] == "pretrain": pretrain(int(sys.argv[2]), int(sys.argv[3]))
+                                  ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 31, in pretrain
+    d, um, im = load_all(); a = pd.read_csv(RAW / "answers.csv", encoding="utf-8-sig")
+                ~~~~~~~~^^
+  File "/content/drive/MyDrive/explore_mode/src/repro_serrec.py", line 25, in load_all
+    d.to_parquet(CACHE)
+    ~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/util/_decorators.py", line 333, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/local/lib/python3.13/dist-packages/pandas/core/frame.py", line 3113, in to_parquet
+    return to_parquet(
+        self,
+    ...<6 lines>...
+        **kwargs,
+    )
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parquet.py", line 480, in to_parquet
+    impl.write(
+    ~~~~~~~~~~^
+        df,
+        ^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parquet.py", line 198, in write
+    path_or_handle, handles, filesystem = _get_path_or_handle(
+                                          ~~~~~~~~~~~~~~~~~~~^
+        path,
+        ^^^^^
+    ...<3 lines>...
+        is_dir=partition_cols is not None,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/parquet.py", line 140, in _get_path_or_handle
+    handles = get_handle(
+        path_or_handle, mode, is_text=False, storage_options=storage_options
+    )
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/common.py", line 749, in get_handle
+    check_parent_directory(str(handle))
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/pandas/io/common.py", line 616, in check_parent_directory
+    raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+OSError: Cannot save file into a non-existent directory: '/content/drive/MyDrive/explore_mode/data/processed'
+ratings 9997850 users 104661 items 49174
+gmf 200 steps in 161.7s -> est. epoch 7896s
+gmf {'epoch': 1, 'loss': 0.21920871907987832, 'sec': 182.76932168006897}
+gmf {'epoch': 2, 'loss': 0.1569488695755888, 'sec': 182.08737778663635}
+gmf {'epoch': 3, 'loss': 0.1402829485887792, 'sec': 182.72049951553345}
+gmf {'epoch': 4, 'loss': 0.13186954463260162, 'sec': 182.7239751815796}
+gmf {'epoch': 5, 'loss': 0.12565073734610993, 'sec': 181.52782654762268}
+gmf {'epoch': 6, 'loss': 0.12229076284184191, 'sec': 181.25128030776978}
+gmf {'epoch': 7, 'loss': 0.12008799858229514, 'sec': 185.9027955532074}
+gmf {'epoch': 8, 'loss': 0.11866010731526425, 'sec': 181.53193616867065}
+gmf {'epoch': 9, 'loss': 0.11771011403740819, 'sec': 184.13057589530945}
+gmf {'epoch': 10, 'loss': 0.11698215026507633, 'sec': 186.0959553718567}
+gmf {'epoch': 11, 'loss': 0.11636795916902462, 'sec': 185.90284729003906}
+gmf {'epoch': 12, 'loss': 0.11594211114574314, 'sec': 185.4343137741089}
+gmf {'epoch': 13, 'loss': 0.11558730690368053, 'sec': 185.02210068702698}
+gmf {'epoch': 14, 'loss': 0.11529828590409207, 'sec': 184.0390875339508}
+gmf {'epoch': 15, 'loss': 0.11501563601699435, 'sec': 185.10408926010132}
+gmf {'epoch': 16, 'loss': 0.11478502134724212, 'sec': 185.63580012321472}
+gmf {'epoch': 17, 'loss': 0.11461516056440249, 'sec': 187.07744026184082}
+gmf {'epoch': 18, 'loss': 0.11447359283867917, 'sec': 187.5012993812561}
+gmf {'epoch': 19, 'loss': 0.11433163392542572, 'sec': 183.57986187934875}
+gmf {'epoch': 20, 'loss': 0.11420312485688537, 'sec': 186.14205479621887}
+mlp 200 steps in 165.2s -> est. epoch 8063s
+mlp {'epoch': 1, 'loss': 0.15656421025806716, 'sec': 203.32879734039307}
+mlp {'epoch': 2, 'loss': 0.13249164076795933, 'sec': 207.7490372657776}
+mlp {'epoch': 3, 'loss': 0.12355325343480295, 'sec': 205.62077617645264}
+mlp {'epoch': 4, 'loss': 0.11824341265226011, 'sec': 205.07644057273865}
+mlp {'epoch': 5, 'loss': 0.11456732415364859, 'sec': 205.5890908241272}
+mlp {'epoch': 6, 'loss': 0.11182536648121685, 'sec': 204.0518524646759}
+mlp {'epoch': 7, 'loss': 0.10942139111868258, 'sec': 200.37070083618164}
+mlp {'epoch': 8, 'loss': 0.10750122903168984, 'sec': 199.92110562324524}
+mlp {'epoch': 9, 'loss': 0.10597945470324749, 'sec': 203.5830717086792}
+mlp {'epoch': 10, 'loss': 0.10452296143105434, 'sec': 201.86362671852112}
+mlp {'epoch': 11, 'loss': 0.10331132212659097, 'sec': 200.40402817726135}
+mlp {'epoch': 12, 'loss': 0.10225498073477571, 'sec': 199.1357114315033}
+mlp {'epoch': 13, 'loss': 0.1012795120622659, 'sec': 204.77813458442688}
+mlp {'epoch': 14, 'loss': 0.10050451385360158, 'sec': 203.108051776886}
+mlp {'epoch': 15, 'loss': 0.09969591704799668, 'sec': 200.22965931892395}
+mlp {'epoch': 16, 'loss': 0.09905715925113093, 'sec': 200.61445689201355}
+mlp {'epoch': 17, 'loss': 0.0984545248907421, 'sec': 198.35854029655457}
+mlp {'epoch': 18, 'loss': 0.0979174642340234, 'sec': 199.3313705921173}
+mlp {'epoch': 19, 'loss': 0.09740731676308677, 'sec': 199.01984095573425}
+mlp {'epoch': 20, 'loss': 0.09689766144328849, 'sec': 202.09755110740662}

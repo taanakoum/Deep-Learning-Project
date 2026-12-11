@@ -51,12 +51,19 @@ Your Colab work is in Google Drive at `MyDrive/explore_mode/`. In drive.google.c
 | `results/full_relevance.json` + `checkpoints/{bpr,neumf,gmf,mlp,neumf_pre}.pt` (whichever exist) + `data/processed/` (except `repro_all.parquet`) | Optional | Lets Ruche **resume** the Part B models that Colab already finished. Use all three together or none of them: checkpoints only match the `data/processed` they were trained with |
 | `results/full_run.log` | Optional | Shows which Part B models finished |
 
-Right-click → Download (Drive zips folders). Then on the laptop:
+Drive downloads land flat in `Downloads`. The reproduction's `gmf.pt`/`mlp.pt` and Part B's `gmf.pt`/`mlp.pt` share names, and a duplicate becomes `gmf (1).pt`. Tell them apart by size: the reproduction files are about 24.6 MB each. Copy with **Git Bash** (in PowerShell, write paths without `<...>`):
 ```bash
-cd "C:/Users/ali_a/OneDrive/Desktop/Deep Learning Project"
-cp <download>/results/repro_serrec.json <download>/results/repro_*.log results/      # Part A results, committed to git
-mkdir -p checkpoints/repro && cp <download>/checkpoints/repro/*.pt checkpoints/repro/  # not in git
+cd "C:/Users/ali_a/OneDrive/Desktop/Deep Learning Project"; D=~/Downloads
+cp $D/repro_serrec.json $D/repro_pretrain.log $D/repro_eval.log results/          # Part A results (committed)
+mkdir -p checkpoints/repro && cp $D/gmf.pt $D/mlp.pt checkpoints/repro/          # the ~24.6 MB repro files (not in git)
+# Part B resume pack for Ruche (never copy these into the local data/processed: that is the subsample)
+S=transfer/colab_partB; mkdir -p $S/results $S/checkpoints $S/data/processed
+cp $D/full_relevance.json $S/results/; cp $D/bpr.pt $D/neumf.pt $S/checkpoints/
+cp $D/interactions.parquet $D/survey.parquet $D/movies.parquet $D/stats.json $S/data/processed/
+tar -czf transfer/colab-partB.tar.gz -C $S results checkpoints data
 ```
+Only the checkpoints of models listed in `full_relevance.json` are useful; on Colab those were `bpr` and `neumf`. An unfinished model, such as Part B's `gmf (1).pt`, is retrained anyway.
+
 **Optional: run the reproduction sensitivity check (A2) on the laptop instead of Ruche.** It uses the CPU and takes about 20–40 min:
 ```bash
 cd src && python repro_serrec.py evaluate 20 unrated     # -> results/repro_serrec_unrated.json
@@ -95,7 +102,15 @@ ls $WORKDIR/explore/data/raw/serendipity-sac2018               # training.csv an
 ```
 The dataset licence forbids redistribution: keep it in `$WORKDIR`, never in git.
 
-**Optional resume from Colab.** Upload the Part B files from step 2 into the same folders: `results/full_relevance.json`, `checkpoints/*.pt` and `data/processed/*.parquet` with `stats.json`. Upload the repro checkpoints to `checkpoints/repro/` if you want A2 to run on Ruche.
+**Resume from Colab** (BPR and NeuMF already trained). PowerShell:
+```powershell
+scp transfer\colab-partB.tar.gz "${Ruche}:/workdir/$RucheLogin/"
+```
+On Ruche:
+```bash
+tar -xzf $WORKDIR/colab-partB.tar.gz -C $WORKDIR/explore
+```
+This restores `results/full_relevance.json`, `checkpoints/{bpr,neumf}.pt` and `data/processed/`. `ex-full` then prints `bpr loaded from checkpoint (resume)` and trains only GMF, MLP and NeuMF-pre. A2 already ran on the laptop, so do not upload the repro checkpoints.
 
 ## 5. Environment (once)
 ```bash
