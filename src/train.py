@@ -16,7 +16,7 @@ class NegSampler:
             neg[bad] = rng.randint(0, self.n_items, size=bad.sum())
         return neg
 
-def train_model(model, kind, inter, ctx, cfg, ckpt, device="cpu", lr=None, log=print):
+def train_model(model, kind, inter, ctx, cfg, ckpt, device="cpu", lr=None, log=print, optim="adamw"):
     """kind in {'neumf','bpr'}. Early stop on val NDCG@10; checkpoints each epoch."""
     t = cfg["training"]; thr = cfg["data"]["positive_rating_threshold"]
     set_seed(cfg["seed"]); rng = np.random.RandomState(cfg["seed"])
@@ -24,7 +24,8 @@ def train_model(model, kind, inter, ctx, cfg, ckpt, device="cpu", lr=None, log=p
     pu, pi = pos.u.values, pos.i.values
     sampler = NegSampler(tr, ctx.n_items)
     model.to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr or t["learning_rate"], weight_decay=t["weight_decay"])
+    opt = (torch.optim.SGD(model.parameters(), lr=lr or t["learning_rate"]) if optim == "sgd" else
+           torch.optim.AdamW(model.parameters(), lr=lr or t["learning_rate"], weight_decay=t["weight_decay"]))
     K, B = t["negatives_per_positive"], t["batch_size"]
     best, bad, hist = -1, 0, []
     Path(ckpt).parent.mkdir(parents=True, exist_ok=True)

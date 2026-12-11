@@ -28,3 +28,10 @@ Model policy: Sonnet default; escalate to Opus/Fable for planning/complex.
 - Extra seeds done (BPR .098, NeuMF .085 test NDCG@10; RecentPop .149). Opus diagnosis: head undertrained, survey NDCG@3 near chance (n small, selection bias), temporal drift. run_v2.py implements LBFGS head + cross-fit + random baseline; README revised. Transfer not demonstrated (CI includes 0).
 - SOG-inspired greedy baseline added (run_sog.py): lam=.8 ILD .62->.76 at NDCG .086->.083. README related-work/positioning added.
 - Read dataset README + SerRec + SOG PDFs. Key: survey items = user's 5 least-popular liked movies; SerRec uses assumed negatives; SOG includes unpopularity. run_v3.py: SerRec-style protocol (leak-free assumed negs). Transfer works there but equals popularity signal; no lambda meets 5% budget with gain. README second revision written.
+
+## Phase 2 plan (after reviewing all provided repos/papers, 2026-12-11)
+Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch < NeuMF-pretrained by ~0.02 HR@10; pretrain GMF+MLP, 0.5-blend head, SGD fine-tune), RecBole (NDCG idcg=min(|T|,k) = ours; ItemCoverage, TailPercentage), Recommenders (novelty -log2 p, serendipity proxy is circular -> survey labels stay primary), SerenEnhance (unexpectedness = popularity-smoothed co-occurrence surprisal -log mean_x p(i|x)), Ji et al. leakage (global timeline split = ours; stats from train only), Sun et al. field study (exploration preference differs by user segment; small effects). Auralist not retrievable.
+- [ ] P1 NeuMF-pre: pretrain GMF & MLP separately, init NeuMF (0.5 blend), SGD fine-tune; compare to NeuMF-end & BPR (3 seeds if promising)
+- [ ] P2 D_cooc: SerenEnhance-style co-occurrence surprisal unexpectedness (train-only, own-user contribution removed); Spearman vs s5/s8; strict + SerRec protocols; as Explore D
+- [ ] P3 Beyond-accuracy (ItemCoverage@10, Tail%@10) for Explore sweep + diversity-segment analysis (narrow vs broad users)
+- [ ] P4 Consolidated report README, final figures, notebooks + demo updated

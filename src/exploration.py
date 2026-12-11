@@ -50,3 +50,26 @@ def explore(R, S, D, mask, lam, mode):
     elif mode == "RSD": f = lam * Rn + (1 - lam) * 0.5 * (Sn + Dn)
     else: raise ValueError(mode)
     return np.where(mask, f, -np.inf)
+
+def cooc_surprisal(users, inter, n_users, n_items, L=100, mu=1.0, thr=3.5):
+    """SerenEnhance-style unexpectedness (Fu et al. 2023), adapted to collaborative co-occurrence:
+    p(i|x) = (n(i,x) + mu*pop(i)) / (n(x) + mu);  p(i|u) = mean_{x in H_u} p(i|x);  D = -log p(i|u).
+    Train-period liked items only; the target user's own row is removed from all counts (no self-leak)."""
+    import scipy.sparse as sp
+    tr = inter[(inter.split == "train") & (inter.rating >= thr)]
+    X = sp.csr_matrix((np.ones(len(tr), np.float32), (tr.u.values, tr.i.values)), shape=(n_users, n_items))
+    X.data[:] = 1.0; X.sum_duplicates(); X.data[:] = 1.0
+    n = np.asarray(X.sum(0)).ravel(); hist = {u: g.sort_values("timestamp").i.values[-L:] for u, g in tr[tr.u.isin(set(users))].groupby("u")}
+    out = np.zeros((len(users), n_items), np.float32); rows, cols, vals = [], [], []; denom = np.zeros(len(users))
+    for r, u in enumerate(users):
+        H = hist.get(u)
+        if H is None or len(H) == 0: continue
+        w = 1.0 / (len(H) * (n[H] - 1 + mu)); rows += [r] * len(H); cols += list(H); vals += list(w); denom[r] = w.sum()
+    W = sp.csr_matrix((vals, (rows, cols)), shape=(len(users), n_items))
+    T = np.asarray((X.T @ (X @ W.T)).T.todense()) if sp.issparse(X @ W.T) else (X.T @ (X @ W.T)).T
+    Xu = X[users]; own = np.asarray(Xu.multiply(W).sum(1)).ravel()            # own-user co-occurrence contribution
+    T = T - Xu.toarray() * own[:, None]
+    pop = (n[None, :] - Xu.toarray() + 1) / (n_users - 1 + n_items)   # Laplace-smoothed popularity prior
+    p = T + mu * pop * denom[:, None]
+    D = -np.log(np.clip(p, 1e-12, None)); D[denom == 0] = np.nan
+    return D.astype(np.float32)
