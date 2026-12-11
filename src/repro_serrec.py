@@ -22,7 +22,7 @@ def load_all():
         users = np.sort(t.userId.unique()); items = np.sort(t.movieId.unique())   # survey-only movies get indices appended later
         um = pd.Series(np.arange(len(users)), index=users); im = pd.Series(np.arange(len(items)), index=items)
         d = pd.DataFrame(dict(u=um[t.userId].values.astype(np.int32), i=im[t.movieId].values.astype(np.int32), userId=t.userId.values, movieId=t.movieId.values))
-        d.to_parquet(CACHE)
+        CACHE.parent.mkdir(parents=True, exist_ok=True); d.to_parquet(CACHE)
     nu, ni = int(d.u.max()) + 1, int(d.i.max()) + 1
     um = d.drop_duplicates("userId").set_index("userId").u; im = d.drop_duplicates("movieId").set_index("movieId").i
     return d, um, im

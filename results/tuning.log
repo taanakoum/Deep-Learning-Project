@@ -1,3 +1,9 @@
 bpr|K2|d16|l2None val 0.0848 @ep 21/26
 bpr|K4|d16|l2None val 0.0867 @ep 25/30
 bpr stage K -> 4
+bpr|K4|d32|l2None val 0.0880 @ep 10/15
+bpr|K4|d64|l2None val 0.0856 @ep 9/14
+bpr stage dim -> 32
+bpr|K4|d32|l20.0 val 0.0880 @ep 10/15
+bpr|K4|d32|l21e-06 val 0.0880 @ep 10/15
+bpr|K4|d32|l21e-05 val 0.0881 @ep 10/15

@@ -35,7 +35,7 @@ cells = [
 import urllib.request, zipfile
 !unzip -oq explore_mode_bundle.zip -d .
 !pip -q install pyarrow pyyaml scikit-learn scipy
-for d in ('data/raw', 'results', 'checkpoints'): os.makedirs(d, exist_ok=True)
+for d in ('data/raw', 'data/processed', 'results', 'checkpoints'): os.makedirs(d, exist_ok=True)
 if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):
     if os.path.exists('serendipity_data.zip'):   # optional: your own copy on Drive
         zipfile.ZipFile('serendipity_data.zip').extractall('data/raw')
