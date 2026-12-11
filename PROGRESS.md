@@ -24,4 +24,4 @@ Model policy: Sonnet default; escalate to Opus/Fable for planning/complex.
 - T5 redone: val NDCG@10 BPR(lr.003)=0.076, NeuMF(lr.003)=0.077; test BPR 0.100 vs NeuMF 0.086 (500 users; POP 0.074). NeuMF does NOT beat BPR on test.
 - T6 redone: AP test pretrained 0.108 vs random-frozen 0.141 (prev 0.123): no transfer benefit.
 - T7/T8 done (run_experiments.py -> results/experiments.json, main_table.csv). Spearman(D, s5): NeuMF 0.18, BPR 0.12, genre 0.09 (s8: .14/.08/.04). lambda* none satisfying 5% budget with serendipity gain for Genre & SerRec+Explore (report as null result).
-- TODO: T9 figures+multi-seed control+demo notebooks, T10 README.
+- T9 done (figures, 4 notebooks generated, demo code verified by script exec; nbconvert unavailable). T10 README done. Remaining optional: extra seeds, augmented head.
