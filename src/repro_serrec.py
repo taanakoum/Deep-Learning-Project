@@ -4,7 +4,7 @@ separately with 4 sampled negatives, Adam, lr 0.001 (GMF) / 0.01 (MLP). SerRec: 
 (16->1) tuned on serendipity labels to convergence. Survey: all 2,150 answers (union of 6 definitions) + 5 assumed negatives
 per user sampled from the user's training ratings; 75/25 tuning/test pair split; NDCG@1..10 per user.
 Deviations (CPU budget): batch size and epochs set by argv; repeated random splits give variability the paper does not report.
-Usage: python repro_serrec.py pretrain EPOCHS BATCH  |  python repro_serrec.py evaluate"""
+Usage: python repro_serrec.py pretrain EPOCHS BATCH  |  python repro_serrec.py evaluate [N_SPLITS] [rated|unrated]"""
 import sys, time, json, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
 from pathlib import Path
 from utils import ROOT, set_seed
@@ -56,7 +56,8 @@ def pretrain(epochs, B):
             log.append(dict(epoch=ep + 1, loss=tot / nb, sec=time.time() - t0)); print(mode, log[-1], flush=True)
             torch.save(dict(state={k: v.cpu() for k, v in m.state_dict().items()}, nu=nu, ni=ni, log=log, batch=B), OUT / f"{mode}.pt")
 
-def evaluate(n_splits=20):
+def evaluate(n_splits=20, neg_source="rated"):
+    """neg_source: 'rated' = assumed negatives from the user's own training ratings (default); 'unrated' = movies the user never rated."""
     d, um, im = load_all(); a = load_survey(); g, p = torch.load(OUT / "gmf.pt"), torch.load(OUT / "mlp.pt"); nu, ni = g["nu"], g["ni"]
     extra = sorted(set(a.movieId) - set(im.index)); im = pd.concat([im, pd.Series(np.arange(int(d.i.max()) + 1, int(d.i.max()) + 1 + len(extra)), index=extra)])
     G = NeuMF(nu, ni, 8, 32, 0.0, mode="gmf"); G.load_state_dict(g["state"]); P = NeuMF(nu, ni, 8, 32, 0.0, mode="mlp"); P.load_state_dict(p["state"])
@@ -68,6 +69,7 @@ def evaluate(n_splits=20):
     rows = [dict(userId=r.userId, movieId=r.movieId, y=r.y_ser, assumed=0) for r in a.itertuples()]
     for uid, gr in neg:
         c = gr.movieId.values[[(uid, x) not in surv for x in gr.movieId.values]]
+        if neg_source == "unrated": c = np.setdiff1d(im.index.values[: int(d.i.max()) + 1], gr.movieId.values)
         for x in rng.choice(c, size=min(5, len(c)), replace=False): rows.append(dict(userId=uid, movieId=int(x), y=0, assumed=1))
     L = pd.DataFrame(rows); L["u"] = um[L.userId].values; L["i"] = im[L.movieId].values; y = L.y.values
     with torch.no_grad(): Z = torch.cat([G.encode(torch.as_tensor(L.u.values), torch.as_tensor(L.i.values)), P.encode(torch.as_tensor(L.u.values), torch.as_tensor(L.i.values))], 1)
@@ -116,10 +118,12 @@ def evaluate(n_splits=20):
     paper = {"POP": [0.0303, 0.0606, 0.0606, 0.0909, 0.1146, 0.1948, 0.2518, 0.2994, 0.3550, 0.4078], "Random": [0.0909, 0.1969, 0.3262, 0.3895, 0.4248, 0.4529, 0.5036, 0.5339, 0.5639, 0.5674],
              "UNPOP": [0.3636, 0.4393, 0.5017, 0.5651, 0.6478, 0.6633, 0.6849, 0.6849, 0.7040, 0.7040], "SerRec_NoTL": [0.2727, 0.4091, 0.5420, 0.6490, 0.6960, 0.7135, 0.7135, 0.7236, 0.7236, 0.7236],
              "SerRec": [0.4848, 0.5455, 0.6269, 0.6505, 0.6907, 0.7186, 0.7363, 0.7452, 0.7614, 0.7614]}
-    (ROOT / "results/repro_serrec.json").write_text(json.dumps(dict(ours=summ, paper=paper, n_pairs=len(L), n_pos=int(y.sum()), splits=n_splits, n_test_users_with_pos=float(np.mean([r["n_test_users_with_pos"] for r in res])),
+    reach = {m_: float(np.mean([r[m_][3] >= paper[m_][2] for r in res])) for m_ in paper}   # share of splits reaching the paper's N@3
+    tag = "" if neg_source == "rated" else f"_{neg_source}"
+    (ROOT / f"results/repro_serrec{tag}.json").write_text(json.dumps(dict(ours=summ, neg_source=neg_source, share_splits_reaching_paper_n3=reach, per_split=res, paper=paper, n_pairs=len(L), n_pos=int(y.sum()), splits=n_splits, n_test_users_with_pos=float(np.mean([r["n_test_users_with_pos"] for r in res])),
                                                                      pretrain_log=dict(gmf=g["log"], mlp=p["log"], batch=g["batch"])), indent=1))
-    for m_ in summ: print(f"{m_:12s} ours N@3 {summ[m_][3]['mean']:.3f}±{summ[m_][3]['sd']:.3f}  paper {paper[m_][2]:.3f}")
+    for m_ in summ: print(f"{m_:12s} ours N@3 {summ[m_][3]['mean']:.3f}±{summ[m_][3]['sd']:.3f}  paper {paper[m_][2]:.3f}  splits>=paper {reach[m_]:.2f}")
 
 if __name__ == "__main__":
     if sys.argv[1] == "pretrain": pretrain(int(sys.argv[2]), int(sys.argv[3]))
-    else: evaluate(int(sys.argv[2]) if len(sys.argv) > 2 else 20)
+    else: evaluate(int(sys.argv[2]) if len(sys.argv) > 2 else 20, sys.argv[3] if len(sys.argv) > 3 else "rated")

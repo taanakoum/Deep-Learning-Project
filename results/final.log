@@ -1,0 +1,7 @@
+strict done
+serrec done
+transfer done
+val cost done
+test cost done
+matched-accuracy: {'strict|budget0.05': 'R+Dn@1.0', 'strict|budget0.1': 'Dn|eta0.75@0.9', 'serrec|budget0.05': 'R+(S+Dc)/2@0.9', 'serrec|budget0.1': 'R+Dc@0.9'}
+saved

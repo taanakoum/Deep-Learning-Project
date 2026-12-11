@@ -7,3 +7,16 @@ bpr stage dim -> 32
 bpr|K4|d32|l20.0 val 0.0880 @ep 10/15
 bpr|K4|d32|l21e-06 val 0.0880 @ep 10/15
 bpr|K4|d32|l21e-05 val 0.0881 @ep 10/15
+bpr|K4|d32|l20.0001 val 0.0882 @ep 10/15
+bpr stage l2 -> 0.0001
+neumf|K2|d16|l2None val 0.0773 @ep 5/10
+neumf|K4|d16|l2None val 0.0863 @ep 8/13
+neumf stage K -> 4
+neumf|K4|d32|l2None val 0.0773 @ep 3/8
+neumf|K4|d64|l2None val 0.0770 @ep 2/7
+neumf stage dim -> 16
+neumf|K4|d16|l20.0 val 0.0875 @ep 6/11
+neumf|K4|d16|l21e-06 val 0.0868 @ep 6/11
+neumf|K4|d16|l21e-05 val 0.0867 @ep 5/10
+neumf|K4|d16|l20.0001 val 0.0872 @ep 6/11
+neumf stage l2 -> 0.0

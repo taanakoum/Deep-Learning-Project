@@ -50,7 +50,7 @@ if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):
         with zipfile.ZipFile('/content/s.zip') as z:
             for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'): z.extract(f'serendipity-sac2018/{f}', 'data/raw')
 print(os.listdir('data/raw/serendipity-sac2018'))"""),
- code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
+ code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py && python tests/test_day1.py"),
  md("""## Part A: SerRec reproduction
 The paper uses batch 254-256 and 20 epochs. On a T4, batch 256 means about 200K steps per epoch (50M pairs with 4 negatives), which takes hours. The default below is batch 1024; the speed estimate prints after 200 steps, so adjust if needed. Set `BATCH=256` for maximum fidelity if your session allows it."""),
  code("EPOCHS, BATCH = 20, 1024\n!cd src && python repro_serrec.py pretrain {EPOCHS} {BATCH} 2>&1 | tee -a ../results/repro_pretrain.log"),
@@ -60,6 +60,11 @@ r = json.load(open('results/repro_serrec.json'))
 rows = {m: [f"{r['ours'][m][str(k)]['mean']:.3f} ± {r['ours'][m][str(k)]['sd']:.3f}" for k in (1, 3, 5, 10)] + [f"{r['paper'][m][k-1]:.3f}" for k in (1, 3, 5, 10)] for m in r['paper']}
 print('pairs', r['n_pairs'], 'positives', r['n_pos'], 'test users with a positive per split', r['n_test_users_with_pos'])
 pd.DataFrame(rows, index=[f'ours N@{k}' for k in (1, 3, 5, 10)] + [f'paper N@{k}' for k in (1, 3, 5, 10)]).T"""),
+ md("### A2: sensitivity of the reproduction (no re-pretraining, ~10-20 min)\nAssumed negatives drawn from movies the user never rated (the paper does not specify the pool), and the share of the 20 user splits whose N@3 reaches the paper's single-split value."),
+ code("""!cd src && python repro_serrec.py evaluate 20 unrated 2>&1 | tail -6
+for f_ in ('results/repro_serrec.json', 'results/repro_serrec_unrated.json'):
+    try: r = json.load(open(f_)); print(f_, {m: (round(r['ours'][m]['3']['mean'], 3), r.get('share_splits_reaching_paper_n3', {}).get(m)) for m in r['paper']})
+    except FileNotFoundError: pass"""),
  md("## Part B: our implementation on the full dataset (laxer but leakage-free protocol)"),
  code("os.environ['EXPLORE_CONFIG'] = f'{WORK}/config_full.yaml'\n!cd src && python run_full.py 2>&1 | grep -v ' {' | tee ../results/full_run.log"),
  code("!cd src && python run_final.py ../checkpoints/neumf_backbone.pt 2>&1 | tail -3"),
@@ -71,7 +76,10 @@ pd.DataFrame(rows).T.round(4)"""),
  code("""f = json.load(open('results/final.json'))
 for p in ('strict', 'serrec'):
     print(p, 'random N@3', round(f[p]['random']['3'], 3)); print(pd.DataFrame({k: v['ndcg3'] for k, v in f[p]['scorers'].items()}).T[['ndcg', 'vs_random', 'ci']])
-print(pd.DataFrame(f['transfer']['serrec']).T)"""),
+print(pd.DataFrame(f['transfer']['serrec']).T)
+for p in ('strict', 'serrec'): print(p, 'H1 (R_pct + logpop):', f[p]['h1_logit']['R_pct + logpop'])
+print(pd.DataFrame({k: dict(chosen=v['chosen'], test_vs_random=v['test_survey']['vs_random'], ci=v['test_survey']['ci'], base_vs_random=v['test_survey_base']['vs_random'],
+      ndcg=v['test_cost']['ndcg'], base_ndcg=v['test_cost_base']['ndcg']) for k, v in f['matched_accuracy'].items()}).T)"""),
  code("!zip -qr results_full.zip results checkpoints/neumf_backbone.pt checkpoints/bpr.pt checkpoints/repro/*.pt\nfrom google.colab import files; files.download('results_full.zip')"),
 ]
 # every cell after the first re-establishes its own state, so cells can be pasted/rerun independently after a runtime restart

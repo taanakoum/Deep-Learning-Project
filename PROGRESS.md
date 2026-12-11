@@ -39,7 +39,7 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 ## Phase 2b (merged with external review plan: matched tuning, refit, recency, NCF protocol, strong baselines)
 - [x] train.py: explicit per-batch embedding L2 (Rendle et al. 2020), K/epochs/patience overrides, train+val refit mode (tests/test_train_options.py)
 - [x] baselines.py: ItemKNN (train-only cosine), recent counts, NCF leave-latest-out protocol (100 sampled negatives)
-- [ ] F0 run_tuning.py: same sequential grid for BPR & NeuMF (K, dim, L2), 40 ep / patience 5, val only
+- [x] F0 run_tuning.py (finished; BPR K4/d32, NeuMF K4/d16/L2 0): same sequential grid for BPR & NeuMF (K, dim, L2), 40 ep / patience 5, val only
 - [ ] F1 NeuMF-pre seeds (running, untuned config) + NeuMF-pre on tuned config
 - [ ] F2/F3/F4/F5 run_relevance_final.py: 3 seeds, val-selected epochs, train+val refit for test, RecentPop, hybrid (logit + beta*log1p(recent), beta on val), ItemKNN, NCF-protocol column, paired bootstrap NeuMF-BPR
 - [ ] Backbone choice by val -> run_final.py (train-only backbone for survey work: a refit model would have trained on the assumed-negative window)
@@ -49,4 +49,15 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] repro_serrec.py: paper-faithful SerRec reproduction (all 10M ratings, GMF8/MLP[64,32,16,8], 4 neg, frozen backbone + output-layer tuning, 5 assumed neg/user, 75/25 USER split, NDCG@1-10; 20 random splits for variability). Found: the paper's NDCG@1 values are multiples of 1/33, i.e. a per-user metric over ~33 test users, so the split is by user. CPU smoke test (200K rows, 1 epoch): Random .254, POP .033, UNPOP .437, SerRec .458, NoTL .298 (paper .326/.061/.502/.627/.542).
 - [x] run_full.py + config_full.yaml: our pipeline on all users (>=5 train ratings), GMF32/MLP64, K=4; leakage-free global split; laxer evaluation = NCF sampled protocol (1 vs 100 negatives, all eligible users) + full-catalog on 2,000-user samples; backbone picked on val. CPU smoke test passed (incl. run_final.py).
 - [x] notebooks/colab_full_run.ipynb + colab/explore_mode_bundle.zip (make_colab.py). Results persist to Drive; download results_full.zip -> put in results_full/ locally (don't overwrite results/).
-- [ ] User: run Colab notebook; then compare repro vs paper and full-data vs subsample results.
+- [x] Colab Part A done: repro N@3 Random .255 POP .045 UNPOP .449 SerRec .469 NoTL .318 (20 user splits; paper .326/.061/.502/.627/.542). Ordering and POP/UNPOP reproduce; SerRec ~= UNPOP at every k>=3.
+- [x] run_full.py resume after Colab disconnects (skips finished models).
+- [ ] User: Colab Part B (run_full, run_final) + A2 sensitivity cell; download results_full.zip.
+
+## Day 1 (2-day finish plan; evaluation made laxer but valid per user: SerRec-style protocol co-primary, 5% and 10% budgets)
+- [x] analysis.py: H1 logit (R percentile + log-pop, user-cluster bootstrap), shuffled-history derangement control, KNN distance, Pareto front
+- [x] serrec.py pos_weight {sqrt, inverse, none}; run_final: Dk, shuffled controls, H1, eta sweep, 8-feature head, AUROC, matched-accuracy selection (both protocols x 2 budgets), Pareto fronts
+- [x] BUG FIX: survey-user mask was test-split (train+val seen) -> SerRec-style assumed negatives from the val window were normalised to 0 and ranked last, inflating Explore under that protocol. Now train-seen mask.
+- [x] tests/test_day1.py: freezing/relevance invariance (<1e-6), leakage invariants (time cutoffs, survey pairs not in interactions, targets unseen), helper toys
+- [x] repro_serrec.py evaluate [n] [rated|unrated] + share of splits reaching the paper's N@3; Colab A2 cell
+- [x] Local run_final (subsample, NeuMF-pre s42): invariants OK. Findings: shuffled-history D ~= real D (D NeuMF strict +.053 vs +.051; cooc serrec +.197 vs +.165) -> D's survey signal is item-level, not personal. H1 serrec: R_pct -0.32 alone -> -0.03 [-.23,.16] once log-pop controlled (log-pop -0.44); strict: nothing significant. pos_weight=inverse raises AUC (serrec .628 vs .525) but not N@3. Matched-accuracy (val-selected) gives no test gain at 5% or 10%.
+- [ ] Day 2: full-data run_final from Colab, make_figures, consolidated README report, notebooks/demo, final commit
