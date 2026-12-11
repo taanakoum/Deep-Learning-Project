@@ -6,6 +6,10 @@ R = Path(__file__).parent; (R / "colab").mkdir(exist_ok=True)
 with zipfile.ZipFile(R / "colab/explore_mode_bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for p in list((R / "src").glob("*.py")) + list((R / "tests").glob("*.py")) + [R / "config.yaml", R / "config_full.yaml"]:
         z.write(p, p.relative_to(R).as_posix())
+RAWD = R / "data/raw/serendipity-sac2018"
+if not (R / "colab/serendipity_data.zip").exists():   # the user's own downloaded copy, for their own Drive (GroupLens TLS chain fails in Python)
+    with zipfile.ZipFile(R / "colab/serendipity_data.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for f in ("training.csv", "answers.csv", "movies.csv", "README.txt"): z.write(RAWD / f, f"serendipity-sac2018/{f}")
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = [
  md("""# Explore Mode on the full Serendipity-2018 dataset (Colab GPU)
@@ -32,12 +36,19 @@ import urllib.request, zipfile
 !unzip -oq explore_mode_bundle.zip -d .
 !pip -q install pyarrow pyyaml scikit-learn scipy
 for d in ('data/raw', 'results', 'checkpoints'): os.makedirs(d, exist_ok=True)
-if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):   # download to local disk, extract only the files we use
-    url = 'https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip'
-    print('downloading ~182 MB ...'); urllib.request.urlretrieve(url, '/content/s.zip')
-    with zipfile.ZipFile('/content/s.zip') as z:
-        for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'):
-            z.extract(f'serendipity-sac2018/{f}', 'data/raw')
+if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):
+    # files.grouplens.org serves an incomplete TLS chain, so Python/wget downloads fail certificate verification.
+    # Use your own copy: put colab/serendipity_data.zip in MyDrive/explore_mode/ (drag it in drive.google.com).
+    if os.path.exists('serendipity_data.zip'):
+        zipfile.ZipFile('serendipity_data.zip').extractall('data/raw')
+    else:
+        try:
+            url = 'https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip'
+            print('downloading ~182 MB ...'); urllib.request.urlretrieve(url, '/content/s.zip')
+            with zipfile.ZipFile('/content/s.zip') as z:
+                for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'): z.extract(f'serendipity-sac2018/{f}', 'data/raw')
+        except Exception as e:
+            raise SystemExit(f'Download failed ({e}). Upload colab/serendipity_data.zip to MyDrive/explore_mode/ and rerun this cell.')
 print(os.listdir('data/raw/serendipity-sac2018'))"""),
  code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
  md("""## Part A: SerRec reproduction
