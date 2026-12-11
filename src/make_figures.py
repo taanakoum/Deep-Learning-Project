@@ -1,80 +1,121 @@
-"""Final figures + markdown tables, generated only from results/*.json."""
-import json, numpy as np
+"""Figures + markdown tables generated only from result JSONs (no numbers typed by hand).
+Usage: python make_figures.py [RESULTS_DIR]   (default: results/; use results_full/results for the Colab full-data run)
+Writes RESULTS_DIR/tables.md and RESULTS_DIR/figures/*.png. Sections whose JSON is missing are skipped."""
+import json, sys, numpy as np
+from pathlib import Path
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from utils import ROOT, load_config
-R = ROOT / "results"; F = ROOT / "figures"; F.mkdir(exist_ok=True); J = lambda n: json.load(open(R / n))
-rel, seeds, exp, v2, fin = J("relevance_training.json"), J("seeds.json"), J("experiments.json"), J("v2.json"), J("final.json")
-pre = {s: J(f"pretrain_s{s}.json") for s in (42, 123, 2026)}; LAMS = load_config()["exploration"]["lambda_values"]
-def ms(vals): return float(np.mean(vals)), float(np.std(vals))
-rows = {"Popularity": [exp["test"]["Popularity@1.0"]], "RecentPop (val-window counts)": [v2["RecentPop_test"]],
-        "BPR-MF": [rel["bpr_lr0.003"]["test"]] + [seeds[f"bpr_seed{s}"]["test"] for s in (123, 2026)],
-        "NeuMF (from scratch)": [rel["neumf_lr0.003"]["test"]] + [seeds[f"neumf_seed{s}"]["test"] for s in (123, 2026)]}
-for k, nm in (("gmf", "GMF"), ("mlp", "MLP"), ("neumf_pre_sgd", "NeuMF-pre (SGD fine-tune)"), ("neumf_pre_adamw", "NeuMF-pre (AdamW fine-tune)")):
-    rows[nm] = [pre[s][k]["test"] for s in pre]
-valrows = {"BPR-MF": [rel["bpr_lr0.003"]["val"]["ndcg"]] + [seeds[f"bpr_seed{s}"]["val"]["ndcg"] for s in (123, 2026)],
-           "NeuMF (from scratch)": [rel["neumf_lr0.003"]["val"]["ndcg"]] + [seeds[f"neumf_seed{s}"]["val"]["ndcg"] for s in (123, 2026)]}
-for k, nm in (("gmf", "GMF"), ("mlp", "MLP"), ("neumf_pre_sgd", "NeuMF-pre (SGD fine-tune)"), ("neumf_pre_adamw", "NeuMF-pre (AdamW fine-tune)")):
-    valrows[nm] = [pre[s][k]["val"]["ndcg"] for s in pre]
-T = ["## Relevance (test, 500 users; mean ± sd over seeds 42/123/2026; baselines deterministic)", "| model | val NDCG@10 | test NDCG@10 | test Recall@10 | test HR@10 |", "|---|---|---|---|---|"]
-for nm, v in rows.items():
-    n, r, h = ms([x["ndcg"] for x in v]), ms([x["recall"] for x in v]), ms([x["hr"] for x in v]); vv = valrows.get(nm)
-    T.append(f"| {nm} | {'%.4f ± %.4f' % ms(vv) if vv else '–'} | {n[0]:.4f} ± {n[1]:.4f} | {r[0]:.4f} ± {r[1]:.4f} | {h[0]:.3f} ± {h[1]:.3f} |")
-fig, ax = plt.subplots(figsize=(8, 3.6)); names = list(rows); x = np.arange(len(names))
-m_ = [ms([v["ndcg"] for v in rows[n]]) for n in names]; ax.bar(x, [a for a, _ in m_], yerr=[b for _, b in m_], capsize=3, color="C0")
-ax.set_xticks(x); ax.set_xticklabels(names, rotation=25, ha="right", fontsize=8); ax.set_ylabel("test NDCG@10"); ax.set_title("Relevance (3 seeds)")
-plt.tight_layout(); plt.savefig(F / "fig3_relevance.png", dpi=130); plt.close()
-fig, ax = plt.subplots(1, 2, figsize=(10, 3.4))
-for k, lab in (("gmf", "GMF"), ("mlp", "MLP"), ("neumf_pre_adamw", "NeuMF-pre")):
-    h = pre[42][k]["history"]; ax[0].plot([e["loss"] for e in h], label=lab); ax[1].plot([e["val_ndcg"] for e in h], label=lab)
-for k, lab in (("neumf_lr0.003", "NeuMF scratch"), ("bpr_lr0.003", "BPR")):
-    h = rel[k]["history"]; ax[1].plot([e["val_ndcg"] for e in h], "--", label=lab)
-ax[0].set_title("train loss (BCE)"); ax[1].set_title("val NDCG@10"); ax[1].legend(fontsize=7); plt.tight_layout(); plt.savefig(F / "fig2_learning_curves.png", dpi=130); plt.close()
-# transfer
-tr = fin["transfer"]; T += ["", "## Transfer (RQ2): cross-fitted heads, both survey protocols", "| features | strict AP | strict N@3 vs random (CI) | SerRec-style AP | SerRec-style N@3 vs random (CI) |", "|---|---|---|---|---|"]
-for nm in tr["strict"]:
-    s, r = tr["strict"][nm], tr["serrec"][nm]
-    T.append(f"| {nm} | {s['ap']:.3f} | {s['vs_random']:+.3f} ({s['ci'][0]:+.3f}..{s['ci'][1]:+.3f}) | {r['ap']:.3f} | {r['vs_random']:+.3f} ({r['ci'][0]:+.3f}..{r['ci'][1]:+.3f}) |")
-T.append(f"\nPrevalence: strict {tr['strict']['pretrained z']['prevalence']:.3f}, SerRec-style {tr['serrec']['pretrained z']['prevalence']:.3f}.")
-fig, ax = plt.subplots(1, 2, figsize=(11, 3.6)); nms = list(tr["strict"]); x = np.arange(len(nms))
-for j, p in enumerate(("strict", "serrec")):
-    v = [tr[p][n]["vs_random"] for n in nms]; e = np.array([[tr[p][n]["vs_random"] - tr[p][n]["ci"][0], tr[p][n]["ci"][1] - tr[p][n]["vs_random"]] for n in nms]).T
-    ax[j].bar(x, v, yerr=e, capsize=3); ax[j].axhline(0, c="k", lw=.8); ax[j].set_xticks(x); ax[j].set_xticklabels(nms, rotation=25, ha="right", fontsize=7)
-    ax[j].set_title(f"{p} protocol: N@3 minus random"); 
-plt.tight_layout(); plt.savefig(F / "fig4_transfer.png", dpi=130); plt.close()
-# unexpectedness ablation
-sp = fin["spearman"]; lab = {"Dn": "NeuMF cosine", "Db": "BPR cosine", "Dg": "genre", "Dc": "co-occ. surprisal"}
-T += ["", "## Unexpectedness vs survey answers (Spearman; partial = controlling log-popularity; all retained survey pairs, descriptive)", "| D | rho(s5) | partial(s5) | rho(s8) | partial(s8) | rho(logpop) |", "|---|---|---|---|---|---|"]
-for k in sp: T.append(f"| {lab[k]} | {sp[k]['s5']['rho']:.3f} | {sp[k]['s5']['partial_pop']:.3f} | {sp[k]['s8']['rho']:.3f} | {sp[k]['s8']['partial_pop']:.3f} | {sp[k]['rho_logpop']:.3f} |")
-fig, ax = plt.subplots(figsize=(7, 3.4)); x = np.arange(len(sp)); w = .2
-for j, (c, kind) in enumerate([("s5", "rho"), ("s5", "partial_pop"), ("s8", "rho"), ("s8", "partial_pop")]):
-    ax.bar(x + (j - 1.5) * w, [sp[k][c][kind] for k in sp], w, label=f"{c} {kind}")
-ax.set_xticks(x); ax.set_xticklabels([lab[k] for k in sp]); ax.axhline(0, c="k", lw=.8); ax.legend(fontsize=7); ax.set_title("Unexpectedness vs survey (Spearman)")
-plt.tight_layout(); plt.savefig(F / "fig6_unexpectedness.png", dpi=130); plt.close()
-# scorers per protocol
-for p in ("strict", "serrec"):
-    sc = fin[p]["scorers"]; T += ["", f"## Survey ranking, {p} protocol ({fin[p]['n_users']} users with a positive; random N@3 = {fin[p]['random']['3']:.3f})", "| scorer | N@3 | vs random (95% CI) | N@10 |", "|---|---|---|---|"]
-    for nm, v in sc.items(): T.append(f"| {nm} | {v['ndcg3']['ndcg']:.3f} | {v['ndcg3']['vs_random']:+.3f} ({v['ndcg3']['ci'][0]:+.3f}..{v['ndcg3']['ci'][1]:+.3f}) | {v['ndcg10']['ndcg']:.3f} |")
-# trade-off
-fc = fin["full_catalog"]["test"]; combos = sorted({k.split("@")[0] for k in fc})
-fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-for j, p in enumerate(("strict", "serrec")):
+R = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results"; FIG = R / "figures"; FIG.mkdir(parents=True, exist_ok=True)
+def J(name):
+    for d in (R, ROOT / "results", ROOT / "results_full" / "results"):
+        if (d / name).exists(): return json.load(open(d / name))
+LAMS = load_config()["exploration"]["lambda_values"]; T = [f"# Results tables (generated by src/make_figures.py from {R.name}/)"]
+ms = lambda v: (float(np.mean(v)), float(np.std(v)))
+ci = lambda c: f"{c[0]:+.3f}..{c[1]:+.3f}"
+def save(name): plt.tight_layout(); plt.savefig(FIG / name, dpi=130); plt.close()
+
+# ---------------- 1. relevance on the local subsample (tuned configs, 3 seeds)
+rf = [x for x in (J(f"relevance_final_s{s}.json") for s in (42, 123, 2026)) if x]
+if rf:
+    T += ["", f"## 1. Relevance, local subsample ({len(rf)} seed(s); mean ± sd). Full-catalog NDCG@10; test = refit on train+val",
+          "| model | val NDCG@10 | test NDCG@10 | test Recall@10 | sampled HR@10 (1 vs 100) |", "|---|---|---|---|---|"]
+    names = ["Popularity", "RecentPop", "ItemKNN", "bpr", "neumf", "neumf_pre", "bpr+recency", "neumf+recency", "neumf_pre+recency", "ItemKNN+recency"]
+    bars = {}
+    for n in names:
+        if n not in rf[0]: continue
+        tv = [x[n]["test_refit"] for x in rf]; vv = [x[n]["val"]["ndcg"] for x in rf if "val" in x[n]]
+        hr = [t["ncf"]["hr"] for t in tv if isinstance(t.get("ncf"), dict)]
+        T.append(f"| {n} | {'%.4f ± %.4f' % ms(vv) if vv else '–'} | {'%.4f ± %.4f' % ms([t['ndcg'] for t in tv])} | {'%.4f ± %.4f' % ms([t['recall'] for t in tv])} | {'%.3f' % np.mean(hr) if hr else '–'} |")
+        bars[n] = ms([t["ndcg"] for t in tv])
+    for fam in ("neumf", "neumf_pre"):
+        d = [x["paired_vs_bpr"][fam] for x in rf]; T.append(f"\nPaired user bootstrap, {fam} − BPR (test NDCG@10): " + "; ".join(f"{v['mean']:+.4f} [{ci(v['ci'])}]" for v in d))
+    fig, ax = plt.subplots(figsize=(9, 3.6)); x = np.arange(len(bars))
+    ax.bar(x, [m for m, _ in bars.values()], yerr=[s for _, s in bars.values()], capsize=3); ax.set_xticks(x); ax.set_xticklabels(bars, rotation=25, ha="right", fontsize=8)
+    ax.set_ylabel("test NDCG@10"); ax.set_title("Relevance, local subsample (tuned, 3 seeds)"); save("relevance_subsample.png")
+    fig, ax = plt.subplots(figsize=(6, 3.4))
+    for n in ("bpr", "neumf", "neumf_pre"): ax.plot(rf[0][n]["curve"], label=n)
+    ax.set_xlabel("epoch"); ax.set_ylabel("val NDCG@10"); ax.legend(); ax.set_title("Validation curves (seed 42)"); save("learning_curves.png")
+pre = [x for x in (J(f"pretrain_s{s}.json") for s in (42, 123, 2026)) if x]
+if pre:
+    T += ["", "## 1b. GMF/MLP pretraining ablation (untuned config, 3 seeds)", "| model | val NDCG@10 | test NDCG@10 |", "|---|---|---|"]
+    for k in ("gmf", "mlp", "neumf_pre_sgd", "neumf_pre_adamw"):
+        if k in pre[0]: T.append(f"| {k} | {'%.4f ± %.4f' % ms([p[k]['val']['ndcg'] for p in pre])} | {'%.4f ± %.4f' % ms([p[k]['test']['ndcg'] for p in pre])} |")
+
+# ---------------- 2. full dataset (Colab)
+fr = J("full_relevance.json")
+if fr:
+    T += ["", f"## 2. Relevance, FULL dataset (Colab GPU): {fr['n_users']} users, {fr['n_items']} items, {fr['n_train']} train ratings; backbone = {fr.get('backbone')}",
+          "| model | val NDCG@10 | test NDCG@10 | test Recall@10 | sampled HR@10 | sampled NDCG@10 |", "|---|---|---|---|---|---|"]
+    for n in ("Popularity", "RecentPop", "bpr", "neumf", "gmf", "mlp", "neumf_pre"):
+        if n in fr: v = fr[n]; T.append(f"| {n} | {v['val']['ndcg']:.4f} | {v['test']['ndcg']:.4f} | {v['test']['recall']:.4f} | {v['sampled_test']['hr']:.3f} | {v['sampled_test']['ndcg']:.3f} |")
+
+# ---------------- 3. SerRec paper reproduction
+for tag in ("", "_unrated"):
+    rp = J(f"repro_serrec{tag}.json")
+    if not rp: continue
+    T += ["", f"## 3. SerRec reproduction{' (assumed negatives from UNRATED movies)' if tag else ''}: {rp['splits']} user splits, ~{rp['n_test_users_with_pos']:.0f} test users with a positive",
+          "| method | ours N@1 | ours N@3 | ours N@5 | ours N@10 | paper N@1 | paper N@3 | paper N@5 | paper N@10 | share of splits ≥ paper N@3 |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for m in rp["paper"]:
+        o = rp["ours"][m]; sh = rp.get("share_splits_reaching_paper_n3", {}).get(m)
+        T.append(f"| {m} | " + " | ".join(f"{o[str(k)]['mean']:.3f} ± {o[str(k)]['sd']:.3f}" for k in (1, 3, 5, 10)) + " | " + " | ".join(f"{rp['paper'][m][k - 1]:.3f}" for k in (1, 3, 5, 10)) + f" | {'%.2f' % sh if sh is not None else '–'} |")
+    if not tag:
+        fig, ax = plt.subplots(figsize=(7, 3.6)); ks = range(1, 11)
+        for j, m in enumerate(rp["paper"]):
+            ax.plot(ks, [rp["ours"][m][str(k)]["mean"] for k in ks], "o-", c=f"C{j}", ms=3, label=f"{m} (ours)"); ax.plot(ks, rp["paper"][m], "--", c=f"C{j}", alpha=.6)
+        ax.set_xlabel("k"); ax.set_ylabel("NDCG@k"); ax.set_title("SerRec reproduction (solid: ours, dashed: paper)"); ax.legend(fontsize=7); save("repro_serrec.png")
+
+fin = J("final.json")
+if fin:
+    # ---------------- 4. transfer (RQ2)
+    tr = fin["transfer"]; T += ["", "## 4. Transfer (RQ2): frozen-backbone heads, 5-fold user-grouped cross-fitting",
+        "| features | params | strict AP | strict AUROC | strict N@3 − random (95% CI) | SerRec AP | SerRec AUROC | SerRec N@3 − random (95% CI) |", "|---|---|---|---|---|---|---|---|"]
+    for n in tr["strict"]:
+        s, r = tr["strict"][n], tr["serrec"][n]
+        T.append(f"| {n} | {s.get('n_params', '–')} | {s['ap']:.3f} | {s.get('auroc', float('nan')):.3f} | {s['vs_random']:+.3f} ({ci(s['ci'])}) | {r['ap']:.3f} | {r.get('auroc', float('nan')):.3f} | {r['vs_random']:+.3f} ({ci(r['ci'])}) |")
+    T.append(f"\nPositive rate: strict {tr['strict']['pretrained z']['prevalence']:.3f}, SerRec-style {tr['serrec']['pretrained z']['prevalence']:.3f}.")
+    fig, ax = plt.subplots(1, 2, figsize=(12, 3.8)); nms = list(tr["strict"]); x = np.arange(len(nms))
+    for j, p in enumerate(("strict", "serrec")):
+        v = [tr[p][n]["vs_random"] for n in nms]; e = np.array([[tr[p][n]["vs_random"] - tr[p][n]["ci"][0], tr[p][n]["ci"][1] - tr[p][n]["vs_random"]] for n in nms]).T
+        ax[j].bar(x, v, yerr=e, capsize=3); ax[j].axhline(0, c="k", lw=.8); ax[j].set_xticks(x); ax[j].set_xticklabels(nms, rotation=30, ha="right", fontsize=7); ax[j].set_title(f"{p} protocol: N@3 − random")
+    save("transfer.png")
+    # ---------------- 5. survey scorers incl. shuffled-history controls
+    for p in ("strict", "serrec"):
+        sc = fin[p]["scorers"]; T += ["", f"## 5. Survey ranking, {p} protocol ({fin[p]['n_users']} users with a positive; random N@3 = {fin[p]['random']['3']:.3f})",
+                                     "| scorer | N@3 | N@3 − random (95% CI) | N@10 |", "|---|---|---|---|"]
+        for n, v in sc.items(): T.append(f"| {n} | {v['ndcg3']['ndcg']:.3f} | {v['ndcg3']['vs_random']:+.3f} ({ci(v['ndcg3']['ci'])}) | {v['ndcg10']['ndcg']:.3f} |")
+    # ---------------- 6. H1 popularity-confound regression
+    T += ["", "## 6. Popularity confound (H1): logistic regression of the serendipity label, standardised coefficients, user-cluster bootstrap 95% CI",
+          "| protocol | model | coefficients | AUROC |", "|---|---|---|---|"]
+    for p in ("strict", "serrec"):
+        for m, v in fin[p].get("h1_logit", {}).items():
+            T.append(f"| {p} | {m} | " + "; ".join(f"{k} {c['coef']:+.2f} [{c['ci'][0]:+.2f}, {c['ci'][1]:+.2f}]" for k, c in v.items() if isinstance(c, dict)) + f" | {v['auroc']:.3f} |")
+    # ---------------- 7. unexpectedness vs survey answers
+    sp = fin["spearman"]; T += ["", "## 7. Unexpectedness vs survey answers (Spearman; partial = controlling log-popularity)", "| D | rho(s5) | partial(s5) | rho(s8) | partial(s8) | rho(log-pop) |", "|---|---|---|---|---|---|"]
+    for k in sp: T.append(f"| {k} | {sp[k]['s5']['rho']:.3f} | {sp[k]['s5']['partial_pop']:.3f} | {sp[k]['s8']['rho']:.3f} | {sp[k]['s8']['partial_pop']:.3f} | {sp[k]['rho_logpop']:.3f} |")
+    # ---------------- 8. Explore trade-off (RQ3)
+    fc = fin["full_catalog"]["test"]; combos = sorted({k.split("@")[0] for k in fc if "|eta" not in k})
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+    for j, p in enumerate(("strict", "serrec")):
+        for c in combos: ax[j].plot([fc[f"{c}@{l}"]["ndcg"] for l in LAMS], [fin[p]["explore"][f"{c}@{l}"]["ndcg3"]["ndcg"] for l in LAMS], "o-", ms=3, label=c)
+        ax[j].axhline(fin[p]["random"]["3"], ls=":", c="gray", label="random"); ax[j].set_xlabel("full-catalog test NDCG@10"); ax[j].set_ylabel("survey N@3"); ax[j].set_title(f"{p} protocol (λ 1.0 → 0.0)")
+    ax[0].legend(fontsize=7); save("tradeoff.png")
+    fig, ax = plt.subplots(1, 3, figsize=(13, 3.4))
     for c in combos:
-        ax[j].plot([fc[f"{c}@{l}"]["ndcg"] for l in LAMS], [fin[p]["explore"][f"{c}@{l}"]["ndcg3"]["ndcg"] for l in LAMS], "o-", ms=3, label=c)
-    ax[j].axhline(fin[p]["random"]["3"], ls=":", c="gray", label="random"); ax[j].set_xlabel("full-catalog test NDCG@10"); ax[j].set_ylabel("survey N@3"); ax[j].set_title(f"{p} protocol (points: lambda 1.0 -> 0.0)")
-ax[0].legend(fontsize=7); plt.tight_layout(); plt.savefig(F / "fig5_tradeoff.png", dpi=130); plt.close()
-fig, ax = plt.subplots(1, 3, figsize=(13, 3.4))
-for c in combos:
-    for j, m in enumerate(("coverage", "tail", "ild")): ax[j].plot(LAMS, [fc[f"{c}@{l}"][m] for l in LAMS], "o-", ms=3, label=c)
-for j, m in enumerate(("ItemCoverage@10", "Tail%@10 (least popular 10%)", "genre ILD@10")): ax[j].set_title(m); ax[j].set_xlabel("lambda"); ax[j].invert_xaxis()
-ax[0].legend(fontsize=7); plt.tight_layout(); plt.savefig(F / "fig7_beyond_accuracy.png", dpi=130); plt.close()
-T += ["", "## Explore sweep (test relevance users: full-catalog cost; survey: N@3 vs random)", "| setting | NDCG@10 | Recall@10 | ILD@10 | Coverage@10 | Tail%@10 | strict N@3 Δrand | SerRec N@3 Δrand |", "|---|---|---|---|---|---|---|---|"]
-for c in combos:
-    for l in LAMS:
-        k = f"{c}@{l}"; f_ = fc[k]
-        T.append(f"| {k} | {f_['ndcg']:.4f} | {f_['recall']:.4f} | {f_['ild']:.3f} | {f_['coverage']:.3f} | {f_['tail']:.3f} | {fin['strict']['explore'][k]['ndcg3']['vs_random']:+.3f} | {fin['serrec']['explore'][k]['ndcg3']['vs_random']:+.3f} |")
-T += ["", "## Pre-registered lambda selection (validation: survey val-split users, relevance val users, 5% budget)"]
-for c, v in fin["lambda_selection"].items(): T.append(f"- {c}: feasible {v['feasible']}, chosen {v['chosen']}")
-seg = fin["segments"]; T += ["", f"## Segment analysis, strict protocol (median historical genre-ILD {seg['median_hist_ild']:.3f})", "| segment | setting | N@3 | vs random (CI) | n |", "|---|---|---|---|---|"]
-for sg, d in seg["results"].items():
-    for k, v in d.items(): T.append(f"| {sg} | {k} | {v['ndcg']:.3f} | {v['vs_random']:+.3f} ({v['ci'][0]:+.3f}..{v['ci'][1]:+.3f}) | {v['n']} |")
-(R / "tables.md").write_text("\n".join(T), encoding="utf-8"); print("figures + tables written")
+        for j, m in enumerate(("coverage", "tail", "ild")): ax[j].plot(LAMS, [fc[f"{c}@{l}"][m] for l in LAMS], "o-", ms=3, label=c)
+    for j, m in enumerate(("ItemCoverage@10", "Tail%@10 (least popular 10%)", "genre ILD@10")): ax[j].set_title(m); ax[j].set_xlabel("λ"); ax[j].invert_xaxis()
+    ax[0].legend(fontsize=7); save("beyond_accuracy.png")
+    T += ["", "## 8. Explore sweep (test relevance users: full-catalog cost; survey: N@3 − random)",
+          "| setting | NDCG@10 | Recall@10 | ILD@10 | Coverage@10 | Tail%@10 | strict N@3 Δrand | SerRec N@3 Δrand |", "|---|---|---|---|---|---|---|---|"]
+    for c in combos:
+        for l in LAMS:
+            k = f"{c}@{l}"; f_ = fc[k]
+            T.append(f"| {k} | {f_['ndcg']:.4f} | {f_['recall']:.4f} | {f_['ild']:.3f} | {f_['coverage']:.3f} | {f_['tail']:.3f} | {fin['strict']['explore'][k]['ndcg3']['vs_random']:+.3f} | {fin['serrec']['explore'][k]['ndcg3']['vs_random']:+.3f} |")
+    if "matched_accuracy" in fin:
+        T += ["", "## 9. Matched-accuracy selection: best (term, η, λ) chosen on VALIDATION within the accuracy budget, reported once on TEST",
+              "| protocol / budget | feasible configs | chosen | test N@3 − random (CI) | plain NeuMF N@3 − random | test NDCG@10 | plain NeuMF NDCG@10 |", "|---|---|---|---|---|---|---|"]
+        for k, v in fin["matched_accuracy"].items():
+            T.append(f"| {k} | {v['n_feasible']}/{v['n_configs']} | {v['chosen']} | {v['test_survey']['vs_random']:+.3f} ({ci(v['test_survey']['ci'])}) | {v['test_survey_base']['vs_random']:+.3f} | {v['test_cost']['ndcg']:.4f} | {v['test_cost_base']['ndcg']:.4f} |")
+    seg = fin["segments"]; T += ["", f"## 10. Segments, strict protocol (median historical genre-ILD {seg['median_hist_ild']:.3f})", "| segment | setting | N@3 | N@3 − random (CI) | n |", "|---|---|---|---|---|"]
+    for sg, d in seg["results"].items():
+        for k, v in d.items(): T.append(f"| {sg} | {k} | {v['ndcg']:.3f} | {v['vs_random']:+.3f} ({ci(v['ci'])}) | {v['n']} |")
+(R / "tables.md").write_text("\n".join(T), encoding="utf-8"); print("tables + figures written to", R)

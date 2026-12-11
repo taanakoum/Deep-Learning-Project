@@ -1,18 +1,33 @@
+"""Builds the three local notebooks (run from the repo root: python make_notebooks.py). The Colab notebook is built by make_colab.py."""
 import nbformat as nbf
 def nb(path, cells):
     n = nbf.v4.new_notebook(); n.cells = [nbf.v4.new_markdown_cell(c[1]) if c[0] == "m" else nbf.v4.new_code_cell(c[1]) for c in cells]; nbf.write(n, path)
 setup = "import sys, os; sys.path.insert(0, '../src'); os.chdir('../src')"
-img = lambda *fs: "from IPython.display import Image, display\nfor f in %r: display(Image(f'../figures/{f}.png'))" % (list(fs),)
-nb("notebooks/01_data_preparation.ipynb", [("m", "# 01 Data preparation\nUser subsampling (all survey users + 7,000), global-timeline split (train < 2016-12-30 <= val < 2017-03-31 <= test), relevance labels (rating >= 3.5), serendipity labels (union of six SerRec definitions), coverage audit."),
-    ("c", setup), ("c", "from data import *\ninter, a, mv, stats = prepare(); save(inter, a, mv, stats); stats"), ("c", img("fig1_dataset"))])
-nb("notebooks/02_relevance_training.ipynb", [("m", "# 02 Relevance models\nBPR-MF and NeuMF from scratch (lr in {0.001, 0.003} on validation), extra seeds, and NeuMF-pre (GMF/MLP pretraining, He et al. 2017)."),
-    ("c", setup), ("c", "!python run_relevance.py\n!python run_seeds.py"), ("c", "for s in (42, 123, 2026): get_ipython().system(f'python run_pretrain.py {s}')"), ("c", img("fig2_learning_curves", "fig3_relevance"))])
-nb("notebooks/03_serendipity_training.ipynb", [("m", "# 03 SerRec transfer head\nFrozen backbone, 25-parameter logistic head fitted to convergence (LBFGS, L2 chosen on validation); cross-fitted evaluation under strict and SerRec-style protocols (see run_final.py)."),
-    ("c", setup), ("c", "!python run_v2.py"), ("c", img("fig4_transfer"))])
-nb("notebooks/04_experiments_demo.ipynb", [("m", "# 04 Final experiments and Explore Mode demo"), ("c", setup),
-    ("c", "!python run_final.py ../checkpoints/neumf_backbone.pt\n!python make_figures.py\nfrom IPython.display import Markdown; Markdown(open('../results/tables.md', encoding='utf-8').read())"),
-    ("c", img("fig5_tradeoff", "fig6_unexpectedness", "fig7_beyond_accuracy")),
-    ("m", "## Interactive demo (scores cached once; slider moves only re-rank)"),
+img = lambda *fs: "from IPython.display import Image, display\nfor f in %r:\n    if os.path.exists(f'../results/figures/{f}.png'): display(Image(f'../results/figures/{f}.png'))" % (list(fs),)
+nb("notebooks/01_data_preparation.ipynb", [
+    ("m", "# 01 Data preparation\nAll survey users + 7,000 extra users (local subsample; the Colab run uses every user). Global-timeline split: "
+          "train < 2016-12-30 ≤ val < 2017-03-31 ≤ test (no future leakage). Relevance label: rating ≥ 3.5. "
+          "Serendipity label: union of the six SerRec definitions. Survey pairs are removed from the interactions."),
+    ("c", setup), ("c", "from data import *\ninter, a, mv, stats = prepare(); save(inter, a, mv, stats); stats")])
+nb("notebooks/02_relevance_models.ipynb", [
+    ("m", "# 02 Relevance models (RQ1)\n1. `run_tuning.py`: the same validation-only grid for BPR-MF and NeuMF (negatives K, dimension, L2).\n"
+          "2. `run_pretrain.py`: GMF/MLP pretraining → NeuMF-pre (He et al. 2017), 3 seeds.\n"
+          "3. `run_relevance_final.py`: tuned BPR, NeuMF and NeuMF-pre, 3 seeds, refit on train+val, with POP, RecentPop, ItemKNN, recency hybrids, "
+          "the NCF sampled protocol and a paired bootstrap against BPR.\n\nCPU time: tuning is several hours, each relevance seed about 1–2 h."),
+    ("c", setup), ("c", "!python run_tuning.py"), ("c", "for s in (42, 123, 2026): get_ipython().system(f'python run_pretrain.py {s}')"),
+    ("c", "for s in (42, 123, 2026): get_ipython().system(f'python run_relevance_final.py {s}')"),
+    ("c", "!python make_figures.py\n" + img("relevance_subsample", "learning_curves"))])
+nb("notebooks/03_serendipity_explore_demo.ipynb", [
+    ("m", "# 03 Serendipity transfer (RQ2), Explore Mode (RQ3) and demo\n`run_final.py` takes the chosen backbone (NeuMF-pre, picked on validation) and runs:\n"
+          "- the SerRec head on frozen features (5-fold user-grouped cross-fitting);\n"
+          "- unexpectedness variants with shuffled-history controls;\n"
+          "- the popularity-confound regression;\n"
+          "- the Explore sweep F = λR + (1−λ)(ηS + (1−η)D);\n"
+          "- matched-accuracy selection and segment analysis.\n\n"
+          "Everything is evaluated under both survey protocols: strict (judged movies only) and SerRec-style (+5 assumed negatives per user)."),
+    ("c", setup), ("c", "!python run_final.py ../checkpoints/neumf_backbone.pt\n!python make_figures.py\nfrom IPython.display import Markdown; Markdown(open('../results/tables.md', encoding='utf-8').read())"),
+    ("c", img("transfer", "tradeoff", "beyond_accuracy")),
+    ("m", "## Interactive demo\nScores are computed once; moving the slider only re-ranks the cached scores."),
     ("c", """import demo, ipywidgets as W
 from IPython.display import display, clear_output
 D = demo.build('../checkpoints/neumf_backbone.pt')
@@ -28,3 +43,4 @@ def show(_=None):
                 print(f' {k}. {t} [{g}]  R={R:.2f} S={S:.2f} D_cooc={Dc:.2f} #likes={c}')
 for w in (user, lam, term): w.observe(show, 'value')
 display(user, lam, term, out); show()""")])
+print("notebooks written")

@@ -8,3 +8,4 @@ matplotlib
 tqdm
 pyyaml
 ipywidgets
+nbformat

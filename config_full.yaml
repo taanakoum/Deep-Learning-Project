@@ -13,6 +13,5 @@ data:
   survey_split: [0.60, 0.15, 0.25]
 model: {gmf_dim: 32, mlp_embedding_dim: 64, dropout: 0.1}
 training: {learning_rate: 0.001, weight_decay: 0.00001, batch_size: 4096, negatives_per_positive: 4, epochs: 20, early_stopping_patience: 3}
-serrec: {batch_size: 64, learning_rate: 0.001, weight_decay: 0.001, epochs: 100, early_stopping_patience: 10}
 exploration: {lambda_default: 0.7, lambda_values: [1.0,0.9,0.8,0.7,0.6,0.5,0.0]}
 evaluation: {validation_users: 2000, test_users: 2000, user_batch_size: 16, item_batch_size: 1024, top_k: 10, survey_top_k: 3, max_accuracy_degradation: 0.05}

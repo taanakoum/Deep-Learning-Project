@@ -61,3 +61,9 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] repro_serrec.py evaluate [n] [rated|unrated] + share of splits reaching the paper's N@3; Colab A2 cell
 - [x] Local run_final (subsample, NeuMF-pre s42): invariants OK. Findings: shuffled-history D ~= real D (D NeuMF strict +.053 vs +.051; cooc serrec +.197 vs +.165) -> D's survey signal is item-level, not personal. H1 serrec: R_pct -0.32 alone -> -0.03 [-.23,.16] once log-pop controlled (log-pop -0.44); strict: nothing significant. pos_weight=inverse raises AUC (serrec .628 vs .525) but not N@3. Matched-accuracy (val-selected) gives no test gain at 5% or 10%.
 - [ ] Day 2: full-data run_final from Colab, make_figures, consolidated README report, notebooks/demo, final commit
+
+## Repo cleanup for sharing (2026-12-11)
+- [x] Removed superseded scripts (run_relevance, run_seeds, run_serrec, run_experiments, run_extras, run_v2, run_v3, run_sog), their results JSONs and old figures; removed the unused minibatch head (serrec.train_head) and config section. All still in git history.
+- [x] make_figures.py rewritten: reads only current JSONs (relevance_final, pretrain, full_relevance, repro_serrec, final), takes a results dir, writes results/tables.md + results/figures/
+- [x] Notebooks consolidated to 01 data / 02 relevance / 03 serendipity+explore+demo (+ Colab); demo verified (lists differ at lambda<1); all tests pass
+- [x] README rewritten for teammates (layout, setup, how to run, evaluation design, results so far, limitations)
