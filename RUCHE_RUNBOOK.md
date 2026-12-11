@@ -62,6 +62,16 @@ cp $D/full_relevance.json $S/results/; cp $D/bpr.pt $D/neumf.pt $S/checkpoints/
 cp $D/interactions.parquet $D/survey.parquet $D/movies.parquet $D/stats.json $S/data/processed/
 tar -czf transfer/colab-partB.tar.gz -C $S results checkpoints data
 ```
+The same in **PowerShell** (the commands above are Git Bash only):
+```powershell
+cd "C:\Users\ali_a\OneDrive\Desktop\Deep Learning Project"; $D = "$env:USERPROFILE\Downloads"
+Copy-Item "$D\repro_serrec.json", "$D\repro_pretrain.log", "$D\repro_eval.log" results\
+New-Item -ItemType Directory -Force checkpoints\repro | Out-Null; Copy-Item "$D\gmf.pt", "$D\mlp.pt" checkpoints\repro\
+$S = "transfer\colab_partB"; "results", "checkpoints", "data\processed" | ForEach-Object { New-Item -ItemType Directory -Force "$S\$_" | Out-Null }
+Copy-Item "$D\full_relevance.json" "$S\results\"; Copy-Item "$D\bpr.pt", "$D\neumf.pt" "$S\checkpoints\"
+Copy-Item "$D\interactions.parquet", "$D\survey.parquet", "$D\movies.parquet", "$D\stats.json" "$S\data\processed\"
+tar -czf transfer\colab-partB.tar.gz -C $S results checkpoints data
+```
 Only the checkpoints of models listed in `full_relevance.json` are useful; on Colab those were `bpr` and `neumf`. An unfinished model, such as Part B's `gmf (1).pt`, is retrained anyway.
 
 **Optional: run the reproduction sensitivity check (A2) on the laptop instead of Ruche.** It uses the CPU and takes about 20–40 min:
