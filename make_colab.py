@@ -20,9 +20,14 @@ cells = [
 **Setup:** Runtime → Change runtime type → GPU. Run the first cell: it mounts Drive and, if `MyDrive/explore_mode/explore_mode_bundle.zip` is not there yet, asks you to pick the zip from your computer (it is then kept on Drive). Everything (checkpoints, results) is written to Drive, so a disconnect loses at most the epoch in progress; rerun the cells to continue."""),
  code("!nvidia-smi -L\nfrom google.colab import drive; drive.mount('/content/drive')\nWORK = '/content/drive/MyDrive/explore_mode'\nimport os; os.makedirs(WORK, exist_ok=True); os.chdir(WORK)\n"
       "if not os.path.exists('explore_mode_bundle.zip'):   # not on Drive yet: pick the zip from your computer\n"
-      "    from google.colab import files; files.upload()\n"
+      "    import glob\n"
+      "    found = glob.glob('explore_mode_bundle*.zip') + glob.glob('/content/explore_mode_bundle*.zip')\n"
+      "    if found: import shutil; shutil.copy(found[0], 'explore_mode_bundle.zip')\n"
+      "    else:\n"
+      "        from google.colab import files; up = files.upload()   # pick colab/explore_mode_bundle.zip\n"
+      "        open('explore_mode_bundle.zip', 'wb').write(next(iter(up.values())))   # saved under the exact name whatever the browser called it\n"
       "print(os.listdir())"),
- code("!unzip -oq explore_mode_bundle.zip -d .\n!pip -q install pyarrow pyyaml scikit-learn scipy\n!mkdir -p data/raw results checkpoints\n"
+ code("assert os.path.exists('explore_mode_bundle.zip'), 'run the first cell and upload colab/explore_mode_bundle.zip'\n!unzip -oq explore_mode_bundle.zip -d .\n!pip -q install pyarrow pyyaml scikit-learn scipy\n!mkdir -p data/raw results checkpoints\n"
       "if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):\n    !wget -q https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip -O data/raw/s.zip && unzip -oq data/raw/s.zip -d data/raw && rm data/raw/s.zip\n!ls -la data/raw/serendipity-sac2018"),
  code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
  md("""## Part A: SerRec reproduction
