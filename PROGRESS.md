@@ -20,3 +20,8 @@ Model policy: Sonnet default; escalate to Opus/Fable for planning/complex.
 - T3/T4 done+tested (tests/). T5 done: BPR & NeuMF trained, 15s/epoch CPU. validation_users raised 300->1000 (only 718 eligible) because 300 was too noisy. lr in {0.001,0.003} picked by val NDCG. Honest finding: NeuMF ~ BPR ~ close to popularity on this hard temporal split (val NDCG ~0.05-0.066); noisy, report as-is, consider extra seeds.
 - T6 done (src/serrec.py, run_serrec.py): 25 trainable params verified. AP test: pretrained 0.125, random-frozen 0.141, prevalence 0.123 -> NO transfer benefit on test (n=447, 55 pos; very noisy). Features standardised w/ train stats (documented deviation). Report honestly; add multi-seed control + bootstrap CI.
 - T7 exploration.py written (centroids, emb/genre distance, normalize, explore modes), unit-checked.
+- BUG FIXED: NeuMF GMF embeddings collapsed to ~1e-38 (std0.01 init + Adam coupled L2). Now init std0.1 + AdamW (decoupled). Documented deviation from spec "Adam".
+- T5 redone: val NDCG@10 BPR(lr.003)=0.076, NeuMF(lr.003)=0.077; test BPR 0.100 vs NeuMF 0.086 (500 users; POP 0.074). NeuMF does NOT beat BPR on test.
+- T6 redone: AP test pretrained 0.108 vs random-frozen 0.141 (prev 0.123): no transfer benefit.
+- T7/T8 done (run_experiments.py -> results/experiments.json, main_table.csv). Spearman(D, s5): NeuMF 0.18, BPR 0.12, genre 0.09 (s8: .14/.08/.04). lambda* none satisfying 5% budget with serendipity gain for Genre & SerRec+Explore (report as null result).
+- TODO: T9 figures+multi-seed control+demo notebooks, T10 README.

@@ -24,7 +24,7 @@ def train_model(model, kind, inter, ctx, cfg, ckpt, device="cpu", lr=None, log=p
     pu, pi = pos.u.values, pos.i.values
     sampler = NegSampler(tr, ctx.n_items)
     model.to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=lr or t["learning_rate"], weight_decay=t["weight_decay"])
+    opt = torch.optim.AdamW(model.parameters(), lr=lr or t["learning_rate"], weight_decay=t["weight_decay"])
     K, B = t["negatives_per_positive"], t["batch_size"]
     best, bad, hist = -1, 0, []
     Path(ckpt).parent.mkdir(parents=True, exist_ok=True)

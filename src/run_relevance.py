@@ -4,7 +4,12 @@ from evaluation import EvalContext, eval_relevance; from models import *; from t
 cfg = load_config(); inter, a, mv = load_processed(); N, M = int(inter.u.max()) + 1, int(inter.i.max()) + 1
 ctx = EvalContext(inter, N, M, cfg); res = {}
 cands = {"bpr": ("bpr", lambda: BPRMF(N, M, 16)), "neumf": ("neumf", lambda: NeuMF(N, M, 16, 32, 0.1))}
+import os
+prev = json.load(open(ROOT / "results/relevance_training.json")) if os.path.exists(ROOT / "results/relevance_training.json") else {}
+only = sys.argv[1:] or list(cands)
+res.update({k: v for k, v in prev.items() if not any(k.startswith(f) for f in only)})
 for fam, (kind, mk) in cands.items():
+    if fam not in only: continue
     best = None
     for lr in (0.001, 0.003):
         name = f"{fam}_lr{lr}"; set_seed(cfg["seed"]); m = mk()

@@ -22,7 +22,7 @@ class NeuMF(nn.Module):
         self.feature_dim = d_gmf + d_mlp // 4
         self.relevance_head = nn.Linear(self.feature_dim, 1)
         for e in (self.user_gmf, self.item_gmf, self.user_mlp, self.item_mlp):
-            nn.init.normal_(e.weight, std=0.01)
+            nn.init.normal_(e.weight, std=0.1)
         for m in self.mlp:
             if isinstance(m, nn.Linear):
                 nn.init.xavier_uniform_(m.weight); nn.init.zeros_(m.bias)
