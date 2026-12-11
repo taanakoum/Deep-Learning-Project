@@ -17,8 +17,11 @@ cells = [
 
 **Part B** trains *our* pipeline on the full dataset (all users with at least 5 training ratings). It keeps the leakage-free global-timeline split and relaxes evaluation to the NCF sampled protocol (1 held-out item vs 100 negatives) for every eligible user, plus full-catalog metrics on fixed 2,000-user samples. It then runs the survey and Explore experiments on that backbone.
 
-**Setup:** Runtime → Change runtime type → GPU. Upload `explore_mode_bundle.zip` to `MyDrive/explore_mode/`. Everything (checkpoints, results) is written to Drive, so a disconnect loses at most the epoch in progress; rerun the cells to continue."""),
- code("!nvidia-smi -L\nfrom google.colab import drive; drive.mount('/content/drive')\nWORK = '/content/drive/MyDrive/explore_mode'\nimport os; os.makedirs(WORK, exist_ok=True); os.chdir(WORK); print(os.listdir())"),
+**Setup:** Runtime → Change runtime type → GPU. Run the first cell: it mounts Drive and, if `MyDrive/explore_mode/explore_mode_bundle.zip` is not there yet, asks you to pick the zip from your computer (it is then kept on Drive). Everything (checkpoints, results) is written to Drive, so a disconnect loses at most the epoch in progress; rerun the cells to continue."""),
+ code("!nvidia-smi -L\nfrom google.colab import drive; drive.mount('/content/drive')\nWORK = '/content/drive/MyDrive/explore_mode'\nimport os; os.makedirs(WORK, exist_ok=True); os.chdir(WORK)\n"
+      "if not os.path.exists('explore_mode_bundle.zip'):   # not on Drive yet: pick the zip from your computer\n"
+      "    from google.colab import files; files.upload()\n"
+      "print(os.listdir())"),
  code("!unzip -oq explore_mode_bundle.zip -d .\n!pip -q install pyarrow pyyaml scikit-learn scipy\n!mkdir -p data/raw results checkpoints\n"
       "if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):\n    !wget -q https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip -O data/raw/s.zip && unzip -oq data/raw/s.zip -d data/raw && rm data/raw/s.zip\n!ls -la data/raw/serendipity-sac2018"),
  code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
