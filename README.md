@@ -48,6 +48,9 @@ notebooks/
 app/streamlit_app.py   interactive Explore Mode demo (sliders for λ, η, unexpectedness measure, unpopularity)
 tests/                 unit tests (run each with python tests/<file>.py)
 results/               result JSONs, logs, tables.md, figures/
+slurm/                 Ruche cluster jobs: env.sh, job.sbatch, run_all.sh (chain), status.sh, collect.sh
+scripts/pack_for_ruche.sh   laptop: pack data + code for upload to Ruche
+RUCHE_RUNBOOK.md       step-by-step full-data runs on Ruche → results → demo
 make_notebooks.py, make_colab.py   build the notebooks and the Colab bundle (colab/*.zip, not in git)
 PROGRESS.md            chronological development log and task tracker
 ```
@@ -69,11 +72,13 @@ cp ../checkpoints/neumf_pre_adamw_s42.pt ../checkpoints/neumf_backbone.pt   # ba
 python run_final.py ../checkpoints/neumf_backbone.pt # RQ2 + RQ3, about 30 min
 python make_figures.py                                # → results/tables.md, results/figures/
 ```
-**Colab (GPU, full dataset + paper reproduction):** run `python make_colab.py` and upload `colab/explore_mode_bundle.zip` to `MyDrive/explore_mode/`. Then open `notebooks/colab_full_run.ipynb` in Colab and run the cells top to bottom:
+**Ruche cluster (GPU, full dataset): see [RUCHE_RUNBOOK.md](RUCHE_RUNBOOK.md).** One command submits the whole chain (`bash slurm/run_all.sh`), and the results come back as `results_full/`.
+
+**Colab (used for the paper reproduction, Part A):** run `python make_colab.py` and upload `colab/explore_mode_bundle.zip` to `MyDrive/explore_mode/`. Then open `notebooks/colab_full_run.ipynb` in Colab and run the cells top to bottom:
 - Part A: SerRec reproduction;
 - Part B: our pipeline on all users.
 
-Results persist on Drive, and `run_full.py` resumes after a disconnect. Download `results_full.zip`, unzip it into `results_full/`, then run `python src/make_figures.py results_full/results`.
+Results persist on Drive, and `run_full.py` resumes after a disconnect. Part B moved to Ruche after the free Colab GPU quota ran out.
 
 **Demo (after the backbone exists in `checkpoints/neumf_backbone.pt`):**
 ```bash

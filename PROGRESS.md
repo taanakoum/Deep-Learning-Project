@@ -70,3 +70,9 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] F1-F5 run_relevance_final.py seeds 42/123/2026 (test refit NDCG@10): BPR .106, NeuMF .109, NeuMF-pre .116 (paired vs BPR +.007/+.013/+.012, 2 of 3 CIs exclude 0), RecentPop .153, hybrids ~.16. RQ1 answered positively for NeuMF-pre.
 - [x] Streamlit demo app/streamlit_app.py (plan step 11): sliders lambda/eta/D measure/unpopularity, per-movie R/S/D + genre/popularity explanation, list comparison metrics; demo.py caches all scores (pickle) so sliders never call the model. Verified headless with streamlit AppTest: no exceptions; lambda=1 -> 10/10 overlap with conventional; median likes 610 -> 3 as lambda 1 -> 0.
 - [x] README: contribution + conclusion section, demo instructions
+
+## Ruche (Colab GPU quota expired before Part B finished; 2026-12-12)
+- [x] slurm/env.sh, job.sbatch (BAD GPU NODE check, --export=NONE, logs/), run_all.sh (gpucheck -> full -> final -> demo cache, + optional A2; afterok + kill-on-invalid-dep; --exclude, --no-check), status.sh, collect.sh; scripts/pack_for_ruche.sh; requirements-ruche.txt; .gitattributes LF; src/gpu_check.py. Lessons taken from the HMM-model RUCHE_RUNBOOK + ruche-runs skill.
+- [x] demo cache per config (demo_cache_<config>_40.pkl), stored without pandas objects so the Ruche cache runs the app on the laptop with no data/model
+- [x] RUCHE_RUNBOOK.md: Colab extraction, upload, env, submit, monitor, troubleshoot, collect, figures, Streamlit
+- [ ] User: push repo, extract Colab artifacts, run the chain on Ruche, download explore_results.tar.gz

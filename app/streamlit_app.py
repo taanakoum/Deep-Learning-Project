@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src"))
 import numpy as np, streamlit as st
-import demo
+import demo   # set EXPLORE_CONFIG=config_full.yaml to show the full-data (Ruche) model from checkpoints/demo_cache_config_full_40.pkl
 
 st.set_page_config(page_title="Explore Mode", layout="wide")
 

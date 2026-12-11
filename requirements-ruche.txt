@@ -1,0 +1,9 @@
+# Ruche environment: torch is installed separately from the cu126 index (RUCHE_RUNBOOK.md step 5)
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+matplotlib
+tqdm
+pyyaml

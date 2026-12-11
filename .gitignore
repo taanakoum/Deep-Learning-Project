@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 colab/*.zip
+transfer/
+logs/
+results_full/checkpoints/

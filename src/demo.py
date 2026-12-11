@@ -13,8 +13,13 @@ from analysis import knn_distance
 D_TERMS = {"embedding distance (NeuMF)": "Dn", "co-occurrence surprisal": "Dc", "nearest-neighbour distance (KNN)": "Dk"}
 
 def build(ckpt, n_users=40, l2=10.0, cache=True):
-    cf = ROOT / "checkpoints" / f"demo_cache_{n_users}.pkl"
-    if cache and cf.exists(): return pickle.load(open(cf, "rb"))
+    # one cache per config: demo_cache_config_40.pkl (local subsample) / demo_cache_config_full_40.pkl (Ruche full data).
+    # The cache alone is enough to run the app: copy it to another machine and no data or model is needed there.
+    import os; from pathlib import Path
+    cf = ROOT / "checkpoints" / f"demo_cache_{Path(os.environ.get('EXPLORE_CONFIG') or 'config.yaml').stem}_{n_users}.pkl"
+    if cache and cf.exists():
+        with open(cf, "rb") as f: d = pickle.load(f)
+        d["mv"] = pd.DataFrame(d["mv"]); return d   # stored as plain numpy: portable across pandas versions
     cfg = load_config(); inter, a, mv = load_processed(); N, M = int(inter.u.max()) + 1, int(inter.i.max()) + 1
     ctx = EvalContext(inter, N, M, cfg); users = ctx.users["test"][:n_users]
     m = NeuMF(N, M, cfg["model"]["gmf_dim"], cfg["model"]["mlp_embedding_dim"]); m.load_state_dict(torch.load(ckpt, map_location="cpu")); m.eval()
@@ -34,7 +39,8 @@ def build(ckpt, n_users=40, l2=10.0, cache=True):
     nrm = {k: normalize(np.nan_to_num(v, nan=np.nanmean(v)), mask).astype(np.float32) for k, v in raw.items()}
     hist = {u: g.sort_values("timestamp").i.values[::-1] for u, g in liked[liked.u.isin(set(users))].groupby("u")}
     d = dict(users=users, mask=mask, n=nrm, mv=mv[["title", "genres"]].reset_index(drop=True), hist=hist, cnt=cnt)
-    if cache: pickle.dump(d, open(cf, "wb"))
+    if cache:
+        with open(cf, "wb") as f: pickle.dump(d | dict(mv={c: d["mv"][c].to_numpy(dtype=object) for c in d["mv"]}), f)
     return d
 
 def genre_profile(d, u):
