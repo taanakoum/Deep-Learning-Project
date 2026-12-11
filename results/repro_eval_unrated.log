@@ -1,0 +1,26 @@
+pairs 4555 pos 277 assumed 2405
+split 0 {'Random': np.float64(0.253), 'POP': 0.377, 'UNPOP': 0.028, 'SerRec': 0.431, 'SerRec_NoTL': 0.222} users 33
+split 1 {'Random': np.float64(0.262), 'POP': 0.399, 'UNPOP': 0.029, 'SerRec': 0.551, 'SerRec_NoTL': 0.209} users 42
+split 2 {'Random': np.float64(0.249), 'POP': 0.351, 'UNPOP': 0.019, 'SerRec': 0.401, 'SerRec_NoTL': 0.202} users 43
+split 3 {'Random': np.float64(0.248), 'POP': 0.399, 'UNPOP': 0.012, 'SerRec': 0.559, 'SerRec_NoTL': 0.253} users 39
+split 4 {'Random': np.float64(0.238), 'POP': 0.406, 'UNPOP': 0.013, 'SerRec': 0.46, 'SerRec_NoTL': 0.154} users 37
+split 5 {'Random': np.float64(0.256), 'POP': 0.336, 'UNPOP': 0.026, 'SerRec': 0.448, 'SerRec_NoTL': 0.228} users 39
+split 6 {'Random': np.float64(0.248), 'POP': 0.373, 'UNPOP': 0.009, 'SerRec': 0.527, 'SerRec_NoTL': 0.285} users 32
+split 7 {'Random': np.float64(0.264), 'POP': 0.404, 'UNPOP': 0.031, 'SerRec': 0.524, 'SerRec_NoTL': 0.268} users 47
+split 8 {'Random': np.float64(0.251), 'POP': 0.391, 'UNPOP': 0.0, 'SerRec': 0.469, 'SerRec_NoTL': 0.353} users 39
+split 9 {'Random': np.float64(0.272), 'POP': 0.444, 'UNPOP': 0.026, 'SerRec': 0.466, 'SerRec_NoTL': 0.232} users 41
+split 10 {'Random': np.float64(0.247), 'POP': 0.304, 'UNPOP': 0.04, 'SerRec': 0.53, 'SerRec_NoTL': 0.332} users 36
+split 11 {'Random': np.float64(0.256), 'POP': 0.281, 'UNPOP': 0.006, 'SerRec': 0.468, 'SerRec_NoTL': 0.213} users 41
+split 12 {'Random': np.float64(0.263), 'POP': 0.3, 'UNPOP': 0.007, 'SerRec': 0.415, 'SerRec_NoTL': 0.173} users 36
+split 13 {'Random': np.float64(0.253), 'POP': 0.379, 'UNPOP': 0.025, 'SerRec': 0.502, 'SerRec_NoTL': 0.271} users 40
+split 14 {'Random': np.float64(0.253), 'POP': 0.41, 'UNPOP': 0.016, 'SerRec': 0.399, 'SerRec_NoTL': 0.237} users 38
+split 15 {'Random': np.float64(0.261), 'POP': 0.459, 'UNPOP': 0.012, 'SerRec': 0.491, 'SerRec_NoTL': 0.232} users 40
+split 16 {'Random': np.float64(0.259), 'POP': 0.39, 'UNPOP': 0.033, 'SerRec': 0.481, 'SerRec_NoTL': 0.222} users 37
+split 17 {'Random': np.float64(0.269), 'POP': 0.355, 'UNPOP': 0.011, 'SerRec': 0.429, 'SerRec_NoTL': 0.248} users 44
+split 18 {'Random': np.float64(0.243), 'POP': 0.256, 'UNPOP': 0.038, 'SerRec': 0.434, 'SerRec_NoTL': 0.263} users 38
+split 19 {'Random': np.float64(0.251), 'POP': 0.362, 'UNPOP': 0.018, 'SerRec': 0.499, 'SerRec_NoTL': 0.167} users 42
+Random       ours N@3 0.255±0.008  paper 0.326  splits>=paper 0.00
+POP          ours N@3 0.369±0.051  paper 0.061  splits>=paper 1.00
+UNPOP        ours N@3 0.020±0.011  paper 0.502  splits>=paper 0.00
+SerRec       ours N@3 0.474±0.047  paper 0.627  splits>=paper 0.00
+SerRec_NoTL  ours N@3 0.238±0.048  paper 0.542  splits>=paper 0.00

@@ -144,6 +144,11 @@ Full tables are in [results/tables.md](results/tables.md). Everything below come
 - The ranking of the methods reproduces, and POP and UNPOP match closely.
 - SerRec beats no-transfer at every k, so transfer helps under the paper's protocol.
 - **SerRec is statistically indistinguishable from simply ranking unpopular movies first (UNPOP)** at k = 3–10.
+- **Sensitivity check: where the assumed negatives come from.** The paper does not say which pool it draws them from. We re-ran the evaluation with negatives drawn from movies the user never rated, which are mostly obscure.
+  - The popularity baselines flip: POP 0.045 → 0.369 and UNPOP 0.449 → 0.020 (N@3).
+  - SerRec stays at 0.474.
+  - So the paper's pattern (POP below random, UNPOP strong) fits *rated* negatives, our default.
+  - SerRec's score measures how well it separates the surveyed movies from whichever negatives were sampled, which is a property of how the lists were built. Under the strict protocol, which has no assumed negatives, the gain disappears.
 
 **RQ2, transfer (our pipeline, cross-fitted)**
 - Under the SerRec-style protocol the pretrained-feature head clearly beats random (+0.152 N@3, CI +0.09..+0.21), and random frozen features do not (−0.03).

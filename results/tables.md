@@ -35,6 +35,15 @@ Paired user bootstrap, neumf_pre − BPR (test NDCG@10): +0.0065 [-0.002..+0.015
 | SerRec_NoTL | 0.213 ± 0.043 | 0.318 ± 0.044 | 0.420 ± 0.045 | 0.563 ± 0.028 | 0.273 | 0.542 | 0.696 | 0.724 | – |
 | SerRec | 0.305 ± 0.053 | 0.469 ± 0.048 | 0.561 ± 0.042 | 0.644 ± 0.029 | 0.485 | 0.627 | 0.691 | 0.761 | – |
 
+## 3. SerRec reproduction (assumed negatives from UNRATED movies): 20 user splits, ~39 test users with a positive
+| method | ours N@1 | ours N@3 | ours N@5 | ours N@10 | paper N@1 | paper N@3 | paper N@5 | paper N@10 | share of splits ≥ paper N@3 |
+|---|---|---|---|---|---|---|---|---|---|
+| POP | 0.244 ± 0.061 | 0.369 ± 0.051 | 0.541 ± 0.041 | 0.603 ± 0.031 | 0.030 | 0.061 | 0.115 | 0.408 | 1.00 |
+| Random | 0.170 ± 0.011 | 0.255 ± 0.008 | 0.346 ± 0.009 | 0.522 ± 0.010 | 0.091 | 0.326 | 0.425 | 0.567 | 0.00 |
+| UNPOP | 0.021 ± 0.016 | 0.020 ± 0.011 | 0.102 ± 0.023 | 0.394 ± 0.011 | 0.364 | 0.502 | 0.648 | 0.704 | 0.00 |
+| SerRec_NoTL | 0.185 ± 0.050 | 0.238 ± 0.048 | 0.328 ± 0.050 | 0.516 ± 0.029 | 0.273 | 0.542 | 0.696 | 0.724 | 0.00 |
+| SerRec | 0.319 ± 0.055 | 0.474 ± 0.047 | 0.611 ± 0.029 | 0.655 ± 0.028 | 0.485 | 0.627 | 0.691 | 0.761 | 0.00 |
+
 ## 4. Transfer (RQ2): frozen-backbone heads, 5-fold user-grouped cross-fitting
 | features | params | strict AP | strict AUROC | strict N@3 − random (95% CI) | SerRec AP | SerRec AUROC | SerRec N@3 − random (95% CI) |
 |---|---|---|---|---|---|---|---|
