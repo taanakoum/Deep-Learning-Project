@@ -27,8 +27,18 @@ cells = [
       "        from google.colab import files; up = files.upload()   # pick colab/explore_mode_bundle.zip\n"
       "        open('explore_mode_bundle.zip', 'wb').write(next(iter(up.values())))   # saved under the exact name whatever the browser called it\n"
       "print(os.listdir())"),
- code("assert os.path.exists('explore_mode_bundle.zip'), 'run the first cell and upload colab/explore_mode_bundle.zip'\n!unzip -oq explore_mode_bundle.zip -d .\n!pip -q install pyarrow pyyaml scikit-learn scipy\n!mkdir -p data/raw results checkpoints\n"
-      "if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):\n    !wget -q https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip -O data/raw/s.zip && unzip -oq data/raw/s.zip -d data/raw && rm data/raw/s.zip\n!ls -la data/raw/serendipity-sac2018"),
+ code("""assert os.path.exists('explore_mode_bundle.zip'), 'run the first cell and upload colab/explore_mode_bundle.zip'
+import urllib.request, zipfile
+!unzip -oq explore_mode_bundle.zip -d .
+!pip -q install pyarrow pyyaml scikit-learn scipy
+for d in ('data/raw', 'results', 'checkpoints'): os.makedirs(d, exist_ok=True)
+if not os.path.exists('data/raw/serendipity-sac2018/training.csv'):   # download to local disk, extract only the files we use
+    url = 'https://files.grouplens.org/datasets/serendipity-sac2018/serendipity-sac2018.zip'
+    print('downloading ~182 MB ...'); urllib.request.urlretrieve(url, '/content/s.zip')
+    with zipfile.ZipFile('/content/s.zip') as z:
+        for f in ('training.csv', 'answers.csv', 'movies.csv', 'README.txt'):
+            z.extract(f'serendipity-sac2018/{f}', 'data/raw')
+print(os.listdir('data/raw/serendipity-sac2018'))"""),
  code("!python tests/test_models_metrics.py && python tests/test_phase2.py && python tests/test_train_options.py"),
  md("""## Part A: SerRec reproduction
 The paper uses batch 254-256 and 20 epochs. On a T4, batch 256 means about 200K steps per epoch (50M pairs with 4 negatives), which takes hours. The default below is batch 1024; the speed estimate prints after 200 steps, so adjust if needed. Set `BATCH=256` for maximum fidelity if your session allows it."""),
