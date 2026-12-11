@@ -29,3 +29,24 @@ Explore variants use lambda chosen on validation under the 5% NDCG budget (selec
 - 6 movies.csv rows with malformed quoting were skipped (their genres treated as missing).
 - lr chosen from {0.001, 0.003} on validation NDCG; single seed (42) only; the optional augmented head, extra seeds and Ruche runs were not done.
 - Retrospective evaluation on held-out survey labels, not a user study.
+
+
+## Revision after seeds + diagnosis (supersedes the earlier "Honest findings" where they differ)
+Diagnosis (Opus planner, measured on this data; scripts reproduced in `src/run_v2.py`, `src/run_seeds.py`):
+- **Relevance (RQ1):** three seeds, test NDCG@10: BPR-MF 0.098 (+/-0.001), NeuMF 0.084 (+/-0.002); BPR > NeuMF consistently. A *recent-popularity* baseline (counts from the validation window) reaches 0.149. Cause is the protocol/data (temporal drift: users consume recent titles, models learn long-run taste), not a code bug; extra capacity in NeuMF does not help and its early stopping is noisy. NeuMF does not beat BPR on this protocol.
+- **Transfer (RQ2):** the original minibatch head was nearly untrained (weights ~0.985 correlated with random init), so its AP comparison was uninformative. With a converged L2 logistic head (LBFGS, L2 chosen on validation: 10), user-grouped 5-fold CV AP over all 1,756 pairs is 0.137 (pretrained) vs 0.126 (random frozen), prevalence 0.139; paired user-bootstrap difference +0.005, 95% CI [-0.014, +0.023]. **Transfer is not demonstrated** (a weaker-regularised head showed +0.02 to +0.035 but not robustly).
+- **Survey metric (RQ3):** judged items per user are few (~4.3, ~1.5 positives) so random ranking already scores NDCG@3 ~0.577; all earlier numbers were near chance and the 37-user test set cannot detect effects <~0.1. Revised protocol: all 153 survey users with a positive, parameter-free scorers evaluated directly, SerRec scores cross-fitted (5-fold by user), reporting difference vs a random-permutation baseline with user-bootstrap CIs (`results/v2.json`).
+
+| scorer (all survey users) | survey NDCG@3 (vs random, 95% CI) |
+|---|---|
+| random | 0.577 |
+| Popularity | 0.544 (-0.034, CI -0.084..+0.020) |
+| BPR-MF relevance | 0.550 (-0.027, CI -0.082..+0.027) |
+| NeuMF relevance | 0.520 (-0.057, CI -0.105..-0.005) |
+| SerRec S (cross-fitted) | 0.621 (+0.044, CI -0.006..+0.093) |
+| D genre / D BPR / D NeuMF | 0.599 (+0.022, CI -0.027..+0.071) / 0.624 (+0.046, CI -0.003..+0.095) / 0.612 (+0.035, CI -0.014..+0.086) |
+| NeuMF R+S+D, lambda=0.5 | 0.591 (+0.014, CI -0.036..+0.065) |
+| NeuMF R+S+D, lambda=0.0 | 0.635 (+0.057, CI +0.009..+0.106) |
+| BPR R+D_bpr, lambda=0.5 (post hoc, many comparisons tested) | 0.651 (+0.074, CI +0.022..+0.124) |
+
+Interpretation: relevance scores are *anti*-predictive of survey serendipity (NeuMF significantly below random: every judged movie was already recommended by the original system and rated 2.5-5, so there is no relevance contrast and relevance-anchored Explore (lambda>=0.7) cannot help). Exploration terms (S, D) move rankings from below chance to roughly chance/slightly above; only the lambda=0 end (pure exploration, SerRec+D) is clearly above random, and that is not an accuracy-preserving setting. Claims of a useful relevance-serendipity trade-off are **not supported**; the multiple-lambda sweep has uncorrected multiple comparisons.

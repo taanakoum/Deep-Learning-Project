@@ -41,3 +41,16 @@ def train_head(Z, y, split, cfg, log=None):
             if bad >= c["early_stopping_patience"]: break
     head.load_state_dict(best_state)
     return head, hist, float(pw)
+
+def fit_head_lbfgs(Z, y, train_mask, l2):
+    """Converged L2-regularised logistic head (25 params), full-batch LBFGS, sqrt-inverse-frequency pos_weight."""
+    mu = Z[train_mask].mean(0); sd = Z[train_mask].std(0).clamp_min(1e-6)
+    head = SerHead(mu, sd, Z.shape[1]); nn.init.zeros_(head.lin.weight); nn.init.zeros_(head.lin.bias)
+    X, yt = Z[train_mask], torch.as_tensor(y, dtype=torch.float32)[train_mask]
+    pw = torch.sqrt((len(yt) - yt.sum()) / yt.sum().clamp_min(1)).reshape(1)
+    crit = nn.BCEWithLogitsLoss(pos_weight=pw)
+    opt = torch.optim.LBFGS(head.lin.parameters(), lr=1, max_iter=500, line_search_fn="strong_wolfe")
+    def closure():
+        opt.zero_grad(); l = crit(head(X), yt) + l2 * (head.lin.weight ** 2).sum(); l.backward(); return l
+    opt.step(closure)
+    return head
