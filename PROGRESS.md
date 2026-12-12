@@ -80,3 +80,4 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] repro_serrec.py: run TAG (checkpoints/repro_TAG, results suffix), REPRO_NOTL_CONVERGE, REPRO_SKIP_NOTL; Ruche jobs ex-repro256 (pretrain batch 256 as in the paper) -> ex-repro256-eval. Smoke-tested locally (tagged dirs, original repro ckpts untouched).
 - [ ] Running on laptop: NoTL-to-convergence (20 splits) and 200-split luck analysis (SerRec/UNPOP/POP/Random)
 - [x] NoTL trained to convergence (50-73 epochs, median 57, vs 20): N@3 0.317 +- 0.039 vs 0.318 at 20 epochs -> convergence does not explain the NoTL gap to the paper (0.542).
+- [x] 200 splits (NoTL skipped): SerRec N@3 .475+-.053, max .612, 0/200 >= paper .627 (z +2.9); POP/UNPOP paper values within range (22%/18% of splits); SerRec-Random >= paper's +.301 in 5% of splits; SerRec>UNPOP in 66% (mean +.022).

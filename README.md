@@ -144,6 +144,12 @@ Full tables are in [results/tables.md](results/tables.md). Everything below come
 - The ranking of the methods reproduces, and POP and UNPOP match closely.
 - SerRec beats no-transfer at every k, so transfer helps under the paper's protocol.
 - **SerRec is statistically indistinguishable from simply ranking unpopular movies first (UNPOP)** at k = 3–10.
+- **How much is one split worth? (200 random user splits)**
+  - The paper's POP and UNPOP values sit inside our split-to-split range: 17–22% of single splits reach them.
+  - Its SerRec value (0.627) does not: our best single split reaches 0.612, about 2.9 sd above our mean.
+  - Measured relative to random, though, the paper's SerRec gain (+0.30) is matched by 5% of our splits. So the paper's result is a favourable single draw, plus unreported protocol differences.
+  - SerRec beats UNPOP in only 66% of splits (mean +0.022).
+- **Training to convergence is ruled out as the cause.** Pretraining losses were flat by epoch 20, and the SerRec head is fitted to convergence. Training NoTL to convergence (50–73 epochs) leaves it unchanged (0.317 vs 0.318).
 - **Sensitivity check: where the assumed negatives come from.** The paper does not say which pool it draws them from. We re-ran the evaluation with negatives drawn from movies the user never rated, which are mostly obscure.
   - The popularity baselines flip: POP 0.045 → 0.369 and UNPOP 0.449 → 0.020 (N@3).
   - SerRec stays at 0.474.

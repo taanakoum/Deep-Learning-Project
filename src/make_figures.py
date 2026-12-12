@@ -50,14 +50,25 @@ if fr:
         if n in fr: v = fr[n]; T.append(f"| {n} | {v['val']['ndcg']:.4f} | {v['test']['ndcg']:.4f} | {v['test']['recall']:.4f} | {v['sampled_test']['hr']:.3f} | {v['sampled_test']['ndcg']:.3f} |")
 
 # ---------------- 3. SerRec paper reproduction
-for tag in ("", "_unrated"):
+RTAGS = {"": "", "_unrated": " (assumed negatives from UNRATED movies)", "_notlconv": " (NoTL trained to convergence)",
+         "_n200": " (200 splits, split-luck analysis; NoTL skipped)", "_b256": " (pretraining batch 256, as in the paper)"}
+for tag, label in RTAGS.items():
     rp = J(f"repro_serrec{tag}.json")
     if not rp: continue
-    T += ["", f"## 3. SerRec reproduction{' (assumed negatives from UNRATED movies)' if tag else ''}: {rp['splits']} user splits, ~{rp['n_test_users_with_pos']:.0f} test users with a positive",
+    T += ["", f"## 3. SerRec reproduction{label}: {rp['splits']} user splits, ~{rp['n_test_users_with_pos']:.0f} test users with a positive",
           "| method | ours N@1 | ours N@3 | ours N@5 | ours N@10 | paper N@1 | paper N@3 | paper N@5 | paper N@10 | share of splits ≥ paper N@3 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for m in rp["paper"]:
+        if m not in rp["ours"]: continue
         o = rp["ours"][m]; sh = rp.get("share_splits_reaching_paper_n3", {}).get(m)
         T.append(f"| {m} | " + " | ".join(f"{o[str(k)]['mean']:.3f} ± {o[str(k)]['sd']:.3f}" for k in (1, 3, 5, 10)) + " | " + " | ".join(f"{rp['paper'][m][k - 1]:.3f}" for k in (1, 3, 5, 10)) + f" | {'%.2f' % sh if sh is not None else '–'} |")
+    if tag == "_n200":
+        ps = rp["per_split"]; s3 = np.array([p["SerRec"]["3"] for p in ps]); u3 = np.array([p["UNPOP"]["3"] for p in ps]); r3 = np.array([p["Random"]["3"] for p in ps])
+        T.append(f"\nSplit luck: SerRec N@3 max over {len(ps)} splits {s3.max():.3f} (paper 0.627, z = {(0.627 - s3.mean()) / s3.std():+.1f}); "
+                 f"SerRec − Random ≥ the paper's +{0.627 - 0.326:.3f} in {np.mean(s3 - r3 >= 0.627 - 0.326):.1%} of splits; SerRec > UNPOP in {np.mean(s3 > u3):.0%} of splits (mean {np.mean(s3 - u3):+.3f}).")
+        fig, ax = plt.subplots(figsize=(6.5, 3.4))
+        for m, v in (("SerRec", s3), ("UNPOP", u3)): ax.hist(v, bins=25, alpha=.55, label=m)
+        ax.axvline(0.627, c="C0", ls="--", label="paper SerRec"); ax.axvline(0.502, c="C1", ls="--", label="paper UNPOP")
+        ax.set_xlabel("N@3 on one 75/25 user split"); ax.set_ylabel("splits"); ax.legend(fontsize=7); ax.set_title(f"How much one split varies ({len(ps)} splits)"); save("repro_split_luck.png")
     if not tag:
         fig, ax = plt.subplots(figsize=(7, 3.6)); ks = range(1, 11)
         for j, m in enumerate(rp["paper"]):
