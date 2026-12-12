@@ -7,3 +7,4 @@ colab/*.zip
 transfer/
 logs/
 results_full/checkpoints/
+explore_results.tar.gz*

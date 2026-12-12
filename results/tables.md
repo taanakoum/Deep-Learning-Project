@@ -26,6 +26,17 @@ Paired user bootstrap, neumf_pre − BPR (test NDCG@10): +0.0065 [-0.002..+0.015
 | neumf_pre_sgd | 0.0804 ± 0.0019 | 0.1035 ± 0.0034 |
 | neumf_pre_adamw | 0.0824 ± 0.0012 | 0.1017 ± 0.0060 |
 
+## 2. Relevance, FULL dataset (Colab GPU): 82454 users, 23590 items, 7915957 train ratings; backbone = neumf_pre
+| model | val NDCG@10 | test NDCG@10 | test Recall@10 | sampled HR@10 | sampled NDCG@10 |
+|---|---|---|---|---|---|
+| Popularity | 0.0520 | 0.0782 | 0.0317 | 0.631 | 0.399 |
+| RecentPop | 0.0772 | 0.1467 | 0.0780 | 0.774 | 0.531 |
+| bpr | 0.0816 | 0.1192 | 0.0493 | 0.758 | 0.496 |
+| neumf | 0.0752 | 0.1063 | 0.0459 | 0.751 | 0.490 |
+| gmf | 0.0792 | 0.1151 | 0.0457 | 0.759 | 0.493 |
+| mlp | 0.0766 | 0.1131 | 0.0456 | 0.742 | 0.486 |
+| neumf_pre | 0.0811 | 0.1120 | 0.0438 | 0.751 | 0.498 |
+
 ## 3. SerRec reproduction: 20 user splits, ~39 test users with a positive
 | method | ours N@1 | ours N@3 | ours N@5 | ours N@10 | paper N@1 | paper N@3 | paper N@5 | paper N@10 | share of splits ≥ paper N@3 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -62,6 +73,15 @@ Paired user bootstrap, neumf_pre − BPR (test NDCG@10): +0.0065 [-0.002..+0.015
 | SerRec | 0.322 ± 0.073 | 0.475 ± 0.053 | 0.571 ± 0.045 | 0.650 ± 0.035 | 0.485 | 0.627 | 0.691 | 0.761 | 0.00 |
 
 Split luck: SerRec N@3 max over 200 splits 0.612 (paper 0.627, z = +2.9); SerRec − Random ≥ the paper's +0.301 in 5.0% of splits; SerRec > UNPOP in 66% of splits (mean +0.022).
+
+## 3. SerRec reproduction (pretraining batch 256, as in the paper): 20 user splits, ~39 test users with a positive
+| method | ours N@1 | ours N@3 | ours N@5 | ours N@10 | paper N@1 | paper N@3 | paper N@5 | paper N@10 | share of splits ≥ paper N@3 |
+|---|---|---|---|---|---|---|---|---|---|
+| POP | 0.033 ± 0.022 | 0.045 ± 0.022 | 0.118 ± 0.026 | 0.402 ± 0.017 | 0.030 | 0.061 | 0.115 | 0.408 | 0.30 |
+| Random | 0.170 ± 0.011 | 0.255 ± 0.008 | 0.346 ± 0.009 | 0.522 ± 0.010 | 0.091 | 0.326 | 0.425 | 0.567 | 0.00 |
+| UNPOP | 0.284 ± 0.062 | 0.449 ± 0.048 | 0.569 ± 0.039 | 0.641 ± 0.032 | 0.364 | 0.502 | 0.648 | 0.704 | 0.10 |
+| SerRec_NoTL | 0.213 ± 0.043 | 0.318 ± 0.044 | 0.420 ± 0.045 | 0.563 ± 0.028 | 0.273 | 0.542 | 0.696 | 0.724 | 0.00 |
+| SerRec | 0.307 ± 0.066 | 0.466 ± 0.050 | 0.577 ± 0.046 | 0.651 ± 0.033 | 0.485 | 0.627 | 0.691 | 0.761 | 0.00 |
 
 ## 4. Transfer (RQ2): frozen-backbone heads, 5-fold user-grouped cross-fitting
 | features | params | strict AP | strict AUROC | strict N@3 − random (95% CI) | SerRec AP | SerRec AUROC | SerRec N@3 − random (95% CI) |

@@ -81,3 +81,12 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [ ] Running on laptop: NoTL-to-convergence (20 splits) and 200-split luck analysis (SerRec/UNPOP/POP/Random)
 - [x] NoTL trained to convergence (50-73 epochs, median 57, vs 20): N@3 0.317 +- 0.039 vs 0.318 at 20 epochs -> convergence does not explain the NoTL gap to the paper (0.542).
 - [x] 200 splits (NoTL skipped): SerRec N@3 .475+-.053, max .612, 0/200 >= paper .627 (z +2.9); POP/UNPOP paper values within range (22%/18% of splits); SerRec-Random >= paper's +.301 in 5% of splits; SerRec>UNPOP in 66% (mean +.022).
+
+## 2026-12-12 — Ruche full-data runs collected
+- [x] Ruche chain completed (gpucheck, full, final, demo, repro256, repro256-eval); results in `results_full/`.
+- [x] Full data: BPR 0.119 > GMF 0.115 > NeuMF-pre 0.112 > NeuMF 0.106 (test NDCG@10, 1 seed, subsample-tuned hyperparameters).
+- [x] Batch 256 reproduction: SerRec 0.466 (vs 0.469 at batch 1024); batch size ruled out.
+- [x] Strict protocol on full data: pretrained z +0.053 (CI > 0); Dn +0.061 vs shuffled +0.011 → a small personal signal. H1 confound confirmed under the SerRec-style protocol.
+- [x] Matched accuracy (λ=0.9, Dn): better than plain NeuMF but not significant.
+- [x] Tables/figures regenerated; README updated; full-data Streamlit demo verified headless.
+- [ ] Slides, report, demo rehearsal.

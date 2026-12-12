@@ -116,13 +116,57 @@ They cover the metrics, models, NeuMF-pre blending, frozen-backbone invariance (
    - a shuffled-history control showing that history-based unexpectedness is not personal on this data.
 
 **Conclusion.**
-- On a leakage-free split, a pretrained NeuMF (NeuMF-pre) is a better relevance model than BPR-MF.
-- Its representations do "transfer" to serendipity labels, but only to the extent that the labels encode item unpopularity. This is a consequence of how the dataset's survey was built: it asked about each user's least popular liked movies.
+- On a leakage-free split, a pretrained NeuMF (NeuMF-pre) beats BPR-MF when both are tuned (subsample, 3 seeds). On the full data, with the hyperparameters tuned on the subsample, BPR is ahead (0.119 vs 0.112). The relevance advantage is therefore fragile and depends on tuning.
+- Under the paper's protocol, the representations "transfer" to serendipity labels mostly to the extent that the labels encode item unpopularity. This follows from how the dataset's survey was built: it asked about each user's least popular liked movies.
+- Under the strict protocol on the full data, there is a small personal signal: pretrained features +0.05, and NeuMF-embedding unexpectedness +0.06 that disappears with shuffled histories. The effects are small and the CIs overlap with the baselines.
 - Explore Mode therefore works as a transparent control for diversity, catalogue coverage and long-tail exposure. Offline survey labels from this dataset cannot validate it as a serendipity booster.
 - Future work: popularity-controlled serendipity labels, or an online user study.
 
-## Results so far
-Full tables are in [results/tables.md](results/tables.md). Everything below comes from the **local subsample** (7,451 users, 14,424 movies, 940K ratings; 1,756 survey pairs, 153 survey users with a positive) unless marked otherwise. The full-data Colab numbers will replace the relevance results once that run finishes.
+## Results
+Tables:
+- [results/tables.md](results/tables.md): local subsample (7,451 users, 14,424 movies, 940K ratings; 153 survey users with a positive), plus the paper reproduction;
+- [results_full/results/tables.md](results_full/results/tables.md): **full dataset** (82,454 users, 23,590 movies, 7.9M training ratings; 158 survey users with a positive), run on Ruche (A100).
+
+The full-data results come first; the local results follow, from RQ1 onward.
+
+### Full dataset (Ruche)
+**RQ1, relevance (test NDCG@10, 1 seed, hyperparameters from the subsample)**
+
+| Popularity | RecentPop | BPR-MF | NeuMF | GMF | MLP | NeuMF-pre |
+|---|---|---|---|---|---|---|
+| 0.078 | 0.147 | **0.119** | 0.106 | 0.115 | 0.113 | 0.112 |
+
+- NeuMF-pre > NeuMF from scratch, which confirms that pretraining helps.
+- BPR is best among the personalised models here. It was not re-tuned for the full data, and neither was NeuMF-pre.
+- NeuMF-pre remains the backbone, because the serendipity head needs NeuMF's representations.
+
+**RQ2, transfer (N@3 − random, 95% CI)**
+
+| features | strict | SerRec-style |
+|---|---|---|
+| pretrained NeuMF z | **+0.053 (+0.012..+0.102)** | +0.138 (+0.078..+0.200) |
+| random frozen z | −0.016 (−0.040..+0.056) | +0.010 |
+| explicit + popularity (5 features) | +0.044 (−0.017..+0.100) | +0.148 (+0.093..+0.209) |
+
+- Pretrained features beat random features under both protocols.
+- Under the strict protocol, only pretrained features have a CI above 0. That is a weak sign of transfer beyond popularity.
+- Under the SerRec-style protocol, popularity features alone do as well.
+
+**Popularity confound (H1), SerRec-style protocol**
+- The relevance rank on its own has coefficient −0.22 [−0.35, −0.07].
+- With log-popularity added it becomes +0.09 [−0.12, +0.30], while log-popularity stays at −0.51. The confound is confirmed on the full data.
+
+**Unexpectedness D (strict protocol)**
+- NeuMF-embedding distance gives +0.061 (CI +0.012..+0.113). The shuffled-history control gives only +0.011.
+- The partial Spearman with the serendipity answer, controlling for popularity, is 0.197 with the user's own history vs 0.035 shuffled.
+- So, unlike on the subsample, **Dn carries a personal signal** on the full data. Co-occurrence surprisal does not, since its shuffled version scores about the same.
+
+**RQ3, Explore mode**
+- Re-ranking raises catalogue coverage@10 from 0.10 to 0.27–0.37, along with long-tail share and ILD, at increasing NDCG cost.
+- At the 5% and 10% accuracy budgets, validation chose λ = 0.9 (Dn, η = 1). On test this gives N@3 − random of −0.019 vs −0.045 for plain NeuMF (strict), and −0.173 vs −0.201 (SerRec-style). The direction is right, but the CIs overlap, so it is not significant. NDCG@10 is 0.1085 vs 0.1120 (−3%).
+- Users with narrow histories benefit more from exploration (+0.056 at λ = 0, CI −0.006..+0.121) than users with broad histories (+0.015).
+
+### Local subsample and paper reproduction
 
 **RQ1, relevance (tuned on validation, 3 seeds, test after a train+val refit, NDCG@10)**
 
@@ -150,6 +194,7 @@ Full tables are in [results/tables.md](results/tables.md). Everything below come
   - Measured relative to random, though, the paper's SerRec gain (+0.30) is matched by 5% of our splits. So the paper's result is a favourable single draw, plus unreported protocol differences.
   - SerRec beats UNPOP in only 66% of splits (mean +0.022).
 - **Training to convergence is ruled out as the cause.** Pretraining losses were flat by epoch 20, and the SerRec head is fitted to convergence. Training NoTL to convergence (50–73 epochs) leaves it unchanged (0.317 vs 0.318).
+- **Batch size is ruled out too.** Pretraining with the paper's batch of 256 (Ruche) gives SerRec 0.466 ± 0.050, against 0.469 with batch 1024.
 - **Sensitivity check: where the assumed negatives come from.** The paper does not say which pool it draws them from. We re-ran the evaluation with negatives drawn from movies the user never rated, which are mostly obscure.
   - The popularity baselines flip: POP 0.045 → 0.369 and UNPOP 0.449 → 0.020 (N@3).
   - SerRec stays at 0.474.
@@ -176,16 +221,17 @@ Full tables are in [results/tables.md](results/tables.md). Everything below come
 - Re-ranking increases catalogue coverage, long-tail share and diversity at a controlled accuracy cost (see `results/figures/beyond_accuracy.png`).
 - The (term, η, λ) chosen on validation does **not** improve survey serendipity on test, at either the 5% or the 10% budget, under either protocol.
 
-**Overall takeaway so far.** The serendipity labels in Serendipity-2018 are dominated by item popularity. Once popularity is controlled, neither the learned head nor history-based unexpectedness adds measurable personal signal. That holds both in the paper's own protocol, which we reproduce, and in a leakage-free one. Explore Mode works as a control for diversity, coverage and long-tail exposure, but we cannot show that it increases judged serendipity.
+**Overall takeaway.** The serendipity labels in Serendipity-2018 are dominated by item popularity. On the subsample, once popularity is controlled, neither the learned head nor history-based unexpectedness adds measurable personal signal. On the full data, a small personal signal appears under the strict protocol (pretrained features and NeuMF-embedding unexpectedness), but it is too weak to make Explore Mode significantly better at matched accuracy. That holds both in the paper's own protocol, which we reproduce, and in a leakage-free one. Explore Mode works as a control for diversity, coverage and long-tail exposure, but we cannot show that it increases judged serendipity.
 
 ## Remaining work
 See `PROGRESS.md` for the full log.
-- [ ] Full-data Colab run (`run_full.py`, `run_final.py`), plus the reproduction sensitivity cell (assumed negatives drawn from unrated movies).
+- [x] Full-data runs on Ruche (`run_full.py`, `run_final.py`, demo cache), the batch-256 reproduction, and the unrated-negatives sensitivity check.
 - [x] Tuned 3-seed relevance comparison (local): NeuMF-pre > BPR.
-- [ ] Final figures and tables from the full-data JSONs, slides and report.
+- [x] Final figures and tables from the full-data JSONs (`results_full/results/`).
+- [ ] Slides and report; demo rehearsal.
 
 ## Deviations and limitations
-- **Training choices.** NeuMF uses AdamW with embedding init std 0.1; with Adam+L2 and std 0.01, the GMF branch collapsed. The paper reproduction uses batch 1024 instead of 256 so that it fits a Colab session.
+- **Training choices.** NeuMF uses AdamW with embedding init std 0.1; with Adam+L2 and std 0.01, the GMF branch collapsed. The paper reproduction uses batch 1024 instead of 256 so that it fits a Colab session; a batch-256 rerun on Ruche gives the same result. Full-data models use hyperparameters tuned on the subsample, with a single seed.
 - **Small evaluation set.** Only 153 survey users have a positive, so effects below about 0.05 NDCG@3 cannot be detected.
 - **Retrospective, not prospective.** Evaluation uses held-out survey labels, not a live user study. All judged movies were recommended by the original system, which introduces selection bias.
 - **Assumed negatives.** In our SerRec-style protocol they come from each user's val/test-window ratings, which the backbone never trained on. That avoids a familiarity leak; the paper does not specify its own pool.

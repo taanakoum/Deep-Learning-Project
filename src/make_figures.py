@@ -44,7 +44,7 @@ if pre:
 # ---------------- 2. full dataset (Colab)
 fr = J("full_relevance.json")
 if fr:
-    T += ["", f"## 2. Relevance, FULL dataset (Colab GPU): {fr['n_users']} users, {fr['n_items']} items, {fr['n_train']} train ratings; backbone = {fr.get('backbone')}",
+    T += ["", f"## 2. Relevance, FULL dataset (GPU, Ruche; 1 seed, local-tuned hyperparameters): {fr['n_users']} users, {fr['n_items']} items, {fr['n_train']} train ratings; backbone = {fr.get('backbone')}",
           "| model | val NDCG@10 | test NDCG@10 | test Recall@10 | sampled HR@10 | sampled NDCG@10 |", "|---|---|---|---|---|---|"]
     for n in ("Popularity", "RecentPop", "bpr", "neumf", "gmf", "mlp", "neumf_pre"):
         if n in fr: v = fr[n]; T.append(f"| {n} | {v['val']['ndcg']:.4f} | {v['test']['ndcg']:.4f} | {v['test']['recall']:.4f} | {v['sampled_test']['hr']:.3f} | {v['sampled_test']['ndcg']:.3f} |")

@@ -1,0 +1,33 @@
+job 3072288 (ex-repro256-eval) on ruche-gpu16.cluster, partition gpua100, started Sat Dec 12 08:08:20 CET 2026
+commit efc5e46, config /gpfs/workdir/alakoummo/explore/config_full.yaml, command: repro_serrec.py evaluate 20 rated b256
+NVIDIA A100-SXM4-40GB, 40960 MiB, 580.167.08
+GPU ok: NVIDIA A100-SXM4-40GB
+/gpfs/workdir/alakoummo/explore/src/repro_serrec.py:78: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  with torch.no_grad(): Z = torch.cat([G.encode(torch.as_tensor(L.u.values), torch.as_tensor(L.i.values)), P.encode(torch.as_tensor(L.u.values), torch.as_tensor(L.i.values))], 1)
+pairs 4555 pos 277 assumed 2405
+split 0 {'Random': np.float64(0.253), 'POP': 0.026, 'UNPOP': 0.428, 'SerRec': 0.474, 'SerRec_NoTL': 0.311} users 33
+split 1 {'Random': np.float64(0.262), 'POP': 0.03, 'UNPOP': 0.423, 'SerRec': 0.463, 'SerRec_NoTL': 0.295} users 42
+split 2 {'Random': np.float64(0.249), 'POP': 0.043, 'UNPOP': 0.459, 'SerRec': 0.495, 'SerRec_NoTL': 0.291} users 43
+split 3 {'Random': np.float64(0.248), 'POP': 0.079, 'UNPOP': 0.392, 'SerRec': 0.453, 'SerRec_NoTL': 0.297} users 39
+split 4 {'Random': np.float64(0.238), 'POP': 0.058, 'UNPOP': 0.378, 'SerRec': 0.402, 'SerRec_NoTL': 0.264} users 37
+split 5 {'Random': np.float64(0.256), 'POP': 0.066, 'UNPOP': 0.453, 'SerRec': 0.485, 'SerRec_NoTL': 0.329} users 39
+split 6 {'Random': np.float64(0.248), 'POP': 0.082, 'UNPOP': 0.396, 'SerRec': 0.486, 'SerRec_NoTL': 0.387} users 32
+split 7 {'Random': np.float64(0.264), 'POP': 0.029, 'UNPOP': 0.497, 'SerRec': 0.481, 'SerRec_NoTL': 0.338} users 47
+split 8 {'Random': np.float64(0.251), 'POP': 0.029, 'UNPOP': 0.41, 'SerRec': 0.411, 'SerRec_NoTL': 0.417} users 39
+split 9 {'Random': np.float64(0.272), 'POP': 0.067, 'UNPOP': 0.427, 'SerRec': 0.425, 'SerRec_NoTL': 0.352} users 41
+split 10 {'Random': np.float64(0.247), 'POP': 0.035, 'UNPOP': 0.446, 'SerRec': 0.526, 'SerRec_NoTL': 0.38} users 36
+split 11 {'Random': np.float64(0.256), 'POP': 0.009, 'UNPOP': 0.467, 'SerRec': 0.439, 'SerRec_NoTL': 0.27} users 41
+split 12 {'Random': np.float64(0.263), 'POP': 0.076, 'UNPOP': 0.576, 'SerRec': 0.56, 'SerRec_NoTL': 0.3} users 36
+split 13 {'Random': np.float64(0.253), 'POP': 0.053, 'UNPOP': 0.429, 'SerRec': 0.459, 'SerRec_NoTL': 0.32} users 40
+split 14 {'Random': np.float64(0.253), 'POP': 0.048, 'UNPOP': 0.423, 'SerRec': 0.494, 'SerRec_NoTL': 0.357} users 38
+split 15 {'Random': np.float64(0.261), 'POP': 0.054, 'UNPOP': 0.467, 'SerRec': 0.458, 'SerRec_NoTL': 0.306} users 40
+split 16 {'Random': np.float64(0.259), 'POP': 0.068, 'UNPOP': 0.398, 'SerRec': 0.318, 'SerRec_NoTL': 0.235} users 37
+split 17 {'Random': np.float64(0.269), 'POP': 0.025, 'UNPOP': 0.5, 'SerRec': 0.471, 'SerRec_NoTL': 0.273} users 44
+split 18 {'Random': np.float64(0.243), 'POP': 0.013, 'UNPOP': 0.498, 'SerRec': 0.514, 'SerRec_NoTL': 0.331} users 38
+split 19 {'Random': np.float64(0.251), 'POP': 0.015, 'UNPOP': 0.51, 'SerRec': 0.506, 'SerRec_NoTL': 0.311} users 42
+Random       ours N@3 0.255±0.008  paper 0.326  splits>=paper 0.000
+POP          ours N@3 0.045±0.022  paper 0.061  splits>=paper 0.300
+UNPOP        ours N@3 0.449±0.048  paper 0.502  splits>=paper 0.100
+SerRec       ours N@3 0.466±0.050  paper 0.627  splits>=paper 0.000
+SerRec_NoTL  ours N@3 0.318±0.044  paper 0.542  splits>=paper 0.000
+finished Sat Dec 12 08:12:15 CET 2026

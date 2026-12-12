@@ -1,0 +1,24 @@
+{
+  "n_users": 82454,
+  "n_items": 23590,
+  "n_interactions": 8235673,
+  "n_train": 7915957,
+  "n_val": 117344,
+  "n_test": 202372,
+  "survey_pairs_total": 2150,
+  "survey_pairs_kept": 1885,
+  "survey_coverage": 0.8767441860465116,
+  "pos_total": 277,
+  "pos_kept": 259,
+  "pos_rate_kept": 0.13740053050397877,
+  "survey_split_counts": {
+    "train": 1123,
+    "test": 488,
+    "val": 274
+  },
+  "survey_split_pos": {
+    "test": 60,
+    "train": 161,
+    "val": 38
+  }
+}
