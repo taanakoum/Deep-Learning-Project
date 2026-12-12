@@ -10,3 +10,7 @@ results_full/checkpoints/
 explore_results.tar.gz*
 .playwright-mcp/
 .venv/
+report/*.log
+report/*.blg
+report/*.aux
+report/*.bbl
