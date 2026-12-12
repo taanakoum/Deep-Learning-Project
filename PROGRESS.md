@@ -77,3 +77,5 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] RUCHE_RUNBOOK.md: Colab extraction, upload, env, submit, monitor, troubleshoot, collect, figures, Streamlit
 - [ ] User: push repo, extract Colab artifacts, run the chain on Ruche, download explore_results.tar.gz
 - [x] A2 (laptop): assumed negatives from UNRATED movies: POP .369 / UNPOP .020 / SerRec .474 / NoTL .238 / Random .255 (N@3, 20 splits). Paper's POP<Random, UNPOP strong pattern matches RATED negatives (our default). SerRec adapts to whichever negatives are sampled -> its gain measures survey-vs-assumed-negative separation (list-construction artefact); strict protocol shows no gain.
+- [x] repro_serrec.py: run TAG (checkpoints/repro_TAG, results suffix), REPRO_NOTL_CONVERGE, REPRO_SKIP_NOTL; Ruche jobs ex-repro256 (pretrain batch 256 as in the paper) -> ex-repro256-eval. Smoke-tested locally (tagged dirs, original repro ckpts untouched).
+- [ ] Running on laptop: NoTL-to-convergence (20 splits) and 200-split luck analysis (SerRec/UNPOP/POP/Random)

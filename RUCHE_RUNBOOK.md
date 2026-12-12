@@ -27,6 +27,7 @@ It applies the lessons from our earlier Ruche projects (HMM / RUL-Fuse / OmniFus
 | `ex-final` | gpua100, 96 GB | `run_final.py`: transfer, popularity regression, shuffled controls, Explore sweep, λ/η selection, segments | 1–6 h |
 | `ex-demo` | gpua100 | Builds the Streamlit cache for the full-data model | minutes |
 | `ex-a2` (optional) | gpua100 | SerRec reproduction sensitivity check; only if the Colab repro checkpoints were uploaded | < 1 h |
+| `ex-repro256` → `ex-repro256-eval` | gpua100 | SerRec reproduction pretrained with the **paper's batch size 256** (ours was 1024), then the same 20-split evaluation → `results/repro_serrec_b256.json`. Runs in parallel with `ex-full` (2 GPUs in total) | pretraining ≈ 2–6 h (see `est. epoch` in its log), evaluation < 1 h |
 
 Times are estimates; the first epoch lines in the log tell you the real speed.
 
@@ -157,6 +158,7 @@ scancel <jobid>                       # stop a job
 **Healthy progress looks like this:**
 - the gpucheck log ends with all `test_*.py OK`;
 - the full log prints `device cuda`, then one line per epoch for each model (`bpr`, then `neumf`, `gmf`, `mlp`, `neumf_pre`) and a summary line after each model (`val … test … | sampled HR@10 …`), then `backbone: …`;
+- the repro256 log prints `gmf 200 steps in …s -> est. epoch …s` (multiply by 20 epochs, twice: GMF then MLP), then one line per epoch;
 - the final log prints `strict done`, `serrec done`, `transfer done`, `val cost done`, `test cost done`, `matched-accuracy: …`, `saved`.
 
 ## 8. Troubleshooting
