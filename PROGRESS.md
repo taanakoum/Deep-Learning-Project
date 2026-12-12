@@ -90,3 +90,6 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] Matched accuracy (λ=0.9, Dn): better than plain NeuMF but not significant.
 - [x] Tables/figures regenerated; README updated; full-data Streamlit demo verified headless.
 - [ ] Slides, report, demo rehearsal.
+- [x] Demo screenshots (full-data model) in `docs/demo/`; README: demo, models/weights table, figure gallery.
+- [x] CVPR-template report source in `report/` (main.tex, main.bib, cvpr kit files, figs/). Structure and citations checked.
+- [ ] Compile report/main.pdf (no LaTeX on the laptop: Overleaf or Tectonic) and check the 5-page limit.

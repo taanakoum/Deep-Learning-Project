@@ -10,6 +10,31 @@ F(u, i) = λ · R(u, i)  +  (1 − λ) · [ η · S(u, i) + (1 − η) · D(u, i
 
 All three scores are min-max normalised per user. λ = 1 gives conventional recommendations; lower λ explores more.
 
+**Report:** [report/main.pdf](report/main.pdf) (CVPR template, 5 pages; source in [report/](report/)).
+
+## Demo
+The Streamlit app runs on the full-data model (NeuMF-pre trained on Ruche, 40 cached users). Moving a slider only re-weights cached scores, so it responds instantly.
+
+| λ = 0.9 (default): 7/10 items kept, 3 new (green) | λ = 0.6: NeuMF-distance exploration | λ = 0.6 + unpopularity boost 0.5: long tail |
+|---|---|---|
+| ![default](docs/demo/demo_default.png) | ![explore](docs/demo/demo_explore.png) | ![long tail](docs/demo/demo_longtail.png) |
+
+- With NeuMF distance alone, moderate exploration can pick *more* popular films for this user: median likes rise from 1,410 to 8,039. Embedding distance does not take popularity into account.
+- The unpopularity boost moves the list to the long tail: median likes fall to 8.
+
+## Models and weights
+All trained on the full dataset on Ruche (A100), except the reproduction models. Weights are not in git because of their size; they are in the Ruche archive `explore_results.tar.gz` (unpacked to `results_full/checkpoints/`).
+
+| file | model | params | role | test NDCG@10 |
+|---|---|---|---|---|
+| `neumf_pre.pt` = `neumf_backbone.pt` | NeuMF initialised from GMF + MLP (0.5 blend), AdamW | ~10M | **backbone** for R, S and Dn | 0.112 |
+| `gmf.pt`, `mlp.pt` | GMF (32-d), MLP (64-d → 16) | ~10M each | pretraining for NeuMF-pre | 0.115 / 0.113 |
+| `neumf.pt` | NeuMF from scratch | ~10M | ablation | 0.106 |
+| `bpr.pt` | BPR-MF | ~3M | baseline, Db | 0.119 |
+| SerRec head (fitted on the fly, `src/serrec.py`) | logistic layer on frozen 48-d NeuMF features | 49 | serendipity score S | – |
+| `repro_b256/{gmf,mlp}.pt` | paper reproduction: GMF-8, MLP [64,32,16,8], batch 256 | – | SerRec reproduction | – |
+| `demo_cache_config_full_40.pkl` | precomputed R, S, D scores for 40 users | – | Streamlit demo | – |
+
 ## Research questions
 | | Question | Where it is answered |
 |---|---|---|
@@ -129,6 +154,15 @@ Tables:
 
 The full-data results come first; the local results follow, from RQ1 onward.
 
+### Figures (full data)
+| Explore trade-off: survey N@3 vs NDCG@10 as λ goes 1 → 0 | Beyond-accuracy metrics vs λ |
+|---|---|
+| ![tradeoff](results_full/results/figures/tradeoff.png) | ![beyond accuracy](results_full/results/figures/beyond_accuracy.png) |
+| **Transfer (RQ2):** N@3 − random per feature set | **Reproduction:** SerRec and UNPOP over 200 user splits |
+| ![transfer](results_full/results/figures/transfer.png) | ![split luck](results_full/results/figures/repro_split_luck.png) |
+| **Reproduction vs paper** | **Learning curves** |
+| ![repro](results_full/results/figures/repro_serrec.png) | ![curves](results_full/results/figures/learning_curves.png) |
+
 ### Full dataset (Ruche)
 **RQ1, relevance (test NDCG@10, 1 seed, hyperparameters from the subsample)**
 
@@ -159,7 +193,9 @@ The full-data results come first; the local results follow, from RQ1 onward.
 **Unexpectedness D (strict protocol)**
 - NeuMF-embedding distance gives +0.061 (CI +0.012..+0.113). The shuffled-history control gives only +0.011.
 - The partial Spearman with the serendipity answer, controlling for popularity, is 0.197 with the user's own history vs 0.035 shuffled.
-- So, unlike on the subsample, **Dn carries a personal signal** on the full data. Co-occurrence surprisal does not, since its shuffled version scores about the same.
+- So, unlike on the subsample, **Dn carries a personal signal** on the full data.
+- Co-occurrence surprisal behaves the same way under the strict protocol: +0.050 with the user's own history vs +0.019 shuffled.
+- Under the SerRec-style protocol, shuffling barely matters for co-occurrence surprisal (0.170 vs 0.137). That protocol mostly rewards unpopularity.
 
 **RQ3, Explore mode**
 - Re-ranking raises catalogue coverage@10 from 0.10 to 0.27–0.37, along with long-tail share and ILD, at increasing NDCG cost.
