@@ -9,3 +9,4 @@ logs/
 results_full/checkpoints/
 explore_results.tar.gz*
 .playwright-mcp/
+.venv/

@@ -3,8 +3,9 @@
 
 \usepackage{cvpr}              % camera-ready (non-anonymous) version
 \input{preamble}
-\usepackage{multirow}
 \usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 
 \definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
 \usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
@@ -14,11 +15,11 @@
 
 \newcommand{\Nthree}{N@3}
 \newcommand{\dr}{$\Delta_{\text{rand}}$}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 
-\title{Explore Mode: Controllable Serendipitous Recommendation on Serendipity-2018,\\
-and What Offline Serendipity Labels Can and Cannot Show}
+\title{Explore Mode: Controllable Serendipitous Recommendation\\and What Offline Serendipity Labels Can Show}
 
-\author{Author One \qquad Author Two\\  % TODO: team names
+\author{Mohammad Taan Al Akoum \qquad Dana Saad\\
 Deep Learning course project\\
 {\tt\small github.com/taanakoum/Deep-Learning-Project}
 }
@@ -28,60 +29,79 @@ Deep Learning course project\\
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{abstract}
-Recommenders optimised for relevance keep users inside their known tastes. We build \emph{Explore Mode}, a recommender with a user-facing slider that trades relevance for serendipity: $F=\lambda R+(1-\lambda)[\eta S+(1-\eta)D]$, where $R$ is a pretrained NeuMF, $S$ a serendipity head trained by transfer learning on the frozen NeuMF representation (SerRec), and $D$ an unexpectedness measure. We evaluate on MovieLens Serendipity-2018, the only public dataset with real user judgements of serendipity, under a leakage-free global temporal split, two survey protocols, and validation-only selection of $\lambda,\eta$. We also reproduce SerRec over 200 user splits instead of one. Findings: (i) pretraining helps NeuMF, but a tuned BPR-MF is equally strong; (ii) the paper's SerRec gain is reproduced in ranking but not in size (0.47 vs 0.63 NDCG@3); we rule out convergence and batch size, and show the reported value lies beyond all 200 of our splits; (iii) under the paper's protocol the serendipity signal is almost entirely item \emph{unpopularity}; (iv) on the full data a small \emph{personal} signal survives under a strict protocol (NeuMF-embedding unexpectedness: $+0.061$ NDCG@3 over random, $+0.011$ with shuffled histories). Explore Mode reliably raises coverage, tail exposure and diversity at a controlled accuracy cost, but at matched accuracy its gain in judged serendipity is not significant.
+Recommenders optimised for relevance keep users inside their known tastes. We build \emph{Explore Mode}, a recommender with a slider that trades relevance for serendipity, $F=\lambda R+(1-\lambda)[\eta S+(1-\eta)D]$, combining a pretrained NeuMF ($R$), a serendipity head trained by transfer learning on its frozen representation ($S$, SerRec) and history-based unexpectedness ($D$). We evaluate on MovieLens Serendipity-2018, the only public dataset with real serendipity judgements, with a leakage-free temporal split, two survey protocols and validation-only selection, and reproduce SerRec over 200 user splits. Pretraining helps NeuMF, but a tuned BPR-MF is equally strong. SerRec's method ranking reproduces but not its headline score (0.47 vs.\ 0.63 NDCG@3), which lies beyond all 200 of our splits. Under the paper's protocol the serendipity signal is mostly item \emph{unpopularity}; on the full data a small \emph{personal} signal survives a stricter protocol. Explore Mode reliably raises coverage, long-tail exposure and diversity at a controlled accuracy cost, but at matched accuracy its gain in judged serendipity is not significant.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}
 \label{sec:intro}
-Collaborative filtering models are trained to predict what a user will like, so their top-$k$ lists concentrate on popular items close to the user's history. \emph{Serendipity}---recommending items that are relevant \emph{and} unexpected---is a widely cited remedy~\cite{kaminskas2016diversity}, but it is hard to measure: most datasets have no labels for it, so papers fall back on proxies such as unpopularity or distance from the history.
+Collaborative filtering (CF) models predict what a user will like, so their top-$k$ lists concentrate on popular items close to the user's history, narrowing what users see. \emph{Serendipity}---recommending items that are both relevant and unexpected---is the most cited remedy~\cite{kaminskas2016diversity}, but it is hard to measure: most datasets have no serendipity labels, so papers optimise and evaluate proxies such as unpopularity or distance from the history.
 
-MovieLens Serendipity-2018~\cite{kotkov2018investigating} is an exception: 481 users rated statements about how surprising and novel recommended movies were, yielding 2{,}150 judged user--movie pairs. SerRec~\cite{pandey2018serrec} used it to train a serendipity predictor by transfer learning from a neural collaborative filtering (NCF) model~\cite{he2017ncf}, reporting NDCG@3 of 0.627 against 0.502 for ranking by unpopularity.
-
-\paragraph{Problem.} We ask three questions. \textbf{RQ1}: on a leakage-free split, does a (pretrained) NeuMF beat simpler baselines? \textbf{RQ2}: do NeuMF representations transfer to serendipity prediction beyond what item popularity explains? \textbf{RQ3}: does a controllable re-ranker raise judged serendipity at an acceptable accuracy cost?
+MovieLens Serendipity-2018~\cite{kotkov2018investigating} is an exception: 481 users answered a survey about how surprising, novel and relevant recommended movies were. SerRec~\cite{pandey2018serrec} trained a serendipity predictor on these labels by transfer learning from NeuMF~\cite{he2017ncf}, reporting NDCG@3 of 0.627 against 0.502 for simply ranking unpopular movies first. We ask whether this signal can drive a \emph{controllable} recommender---a slider from ``more of what I like'' to ``surprise me''---and pose three questions.
+\textbf{RQ1}: on a leakage-free split, does a pretrained NeuMF beat simpler baselines such as BPR-MF~\cite{rendle2009bpr}?
+\textbf{RQ2}: do NeuMF representations predict serendipity beyond what item popularity explains?
+\textbf{RQ3}: does re-ranking with serendipity and unexpectedness raise judged serendipity at an acceptable accuracy cost?
 
 \paragraph{Contributions.}
-(1) \emph{Explore Mode}: a NeuMF-pre backbone, a frozen-backbone SerRec head (relevance scores provably unchanged), five unexpectedness measures and a $\lambda/\eta$ re-ranker, served in an interactive demo (\cref{fig:demo}).
-(2) A leakage-free evaluation~\cite{ji2023leakage}: global temporal split, two survey protocols scored relative to random with bootstrap CIs, and matched-accuracy selection on validation with a single test evaluation.
-(3) An independent reproduction of SerRec over 20 and 200 user splits, with convergence, batch-size and negative-sampling ablations.
+(1) \emph{Explore Mode}: a NeuMF-pre backbone, a frozen-backbone SerRec head, five unexpectedness measures and a $\lambda/\eta$ re-ranker (\cref{fig:pipeline}), served in an interactive Streamlit demo (\cref{sec:demo}).
+(2) A leakage-free evaluation following Ji \etal~\cite{ji2023leakage}: global temporal split, two survey protocols scored relative to random with bootstrap confidence intervals (CIs), and matched-accuracy selection on validation with a single test evaluation.
+(3) An independent reproduction of SerRec over 200 user splits, with convergence, batch-size and negative-sampling ablations.
 (4) A diagnosis of the popularity confound with a regression control and a shuffled-history control.
 
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.495\linewidth]{figs/demo_default.png}\hfill
-  \includegraphics[width=0.495\linewidth]{figs/demo_longtail.png}
-  \caption{Explore Mode demo (Streamlit, full-data model, 40 cached users). Left: $\lambda=0.9$ keeps 7 of 10 conventional items; green rows are new. Right: $\lambda=0.6$ with an unpopularity boost of 0.5 replaces the whole list with long-tail titles (median likes $1{,}410\rightarrow 8$). Sliders only re-weight cached scores, so the demo is instantaneous.}
-  \label{fig:demo}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=3pt, text width=#1},
+  box/.default=2.2cm,
+  arr/.style={-{Stealth[length=1.8mm]}, thick}]
+\node[box=1.9cm, fill=gray!12] (inter) at (0,0) {Training interactions};
+\node[box=1.8cm, fill=cvprblue!15] (pre) at (2.55,0) {GMF + MLP pretraining};
+\node[box=2.0cm, fill=cvprblue!15] (neu) at (5.0,0) {NeuMF-pre backbone (frozen)};
+\node[box=2.8cm, fill=orange!18] (R) at (8.25,1.15) {$R$: relevance score};
+\node[box=2.8cm, fill=orange!18] (S) at (8.25,0) {$S$: SerRec head on $z_{ui}$ (fitted on survey labels)};
+\node[box=2.8cm, fill=orange!18] (D) at (8.25,-1.15) {$D$: unexpectedness vs.\ user history (Dn, Dc, Dk)};
+\node[box=3.7cm, fill=green!12] (F) at (12.35,0) {$F=\lambda R\;+$\\$(1-\lambda)\,[\eta S+(1-\eta)D]$\\{\scriptsize all scores min-max normalised per user}};
+\node[box=1.1cm] (top) at (15.3,0) {Top-$k$ list};
+\draw[arr] (inter) -- (pre); \draw[arr] (pre) -- (neu);
+\draw[arr] (neu.east) -- ++(0.35,0) |- (R.west);
+\draw[arr] (neu.east) -- (S.west);
+\draw[arr] (neu.east) -- ++(0.35,0) |- (D.west);
+\draw[arr] (R.east) -- ++(0.3,0) |- (F.west);
+\draw[arr] (S.east) -- (F.west);
+\draw[arr] (D.east) -- ++(0.3,0) |- (F.west);
+\draw[arr] (F) -- (top);
+\node[font=\footnotesize, above=0.05cm of F] {user sliders $\lambda,\eta$};
+\end{tikzpicture}
+\caption{Explore Mode pipeline. The backbone is trained for relevance and then frozen; the serendipity head and the embedding-based unexpectedness measures reuse its representation. The re-ranker mixes the three scores with the user's $\lambda$ (relevance vs.\ exploration) and $\eta$ (learned serendipity vs.\ unexpectedness); $\lambda=1$ returns exactly the conventional list.}
+\label{fig:pipeline}
 \end{figure*}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Dataset and evaluation protocol}
+\section{Data and evaluation protocol}
 \label{sec:data}
-\paragraph{Data.} Serendipity-2018 contains ${\sim}10$M ratings by 104{,}661 users on 49{,}151 MovieLens~\cite{harper2015movielens} movies, plus the survey. After 5-core filtering on the training period we keep 82{,}454 users, 23{,}590 movies and 8.2M interactions (7.9M train); 1{,}885 of the 2{,}150 survey pairs (259 positives, 13.7\%) remain eligible. Ratings $\geq 3.5$ are implicit positives. A pair is \emph{serendipitous} if it satisfies any of the six serendipity definitions of~\cite{kotkov2018investigating}. A local subsample (7{,}451 users, 940K ratings) was used for tuning and seeds.
+\paragraph{Dataset.} Serendipity-2018 contains ${\sim}10$M ratings by 104{,}661 users on 49{,}151 MovieLens~\cite{harper2015movielens} movies, plus 2{,}150 survey-judged user--movie pairs. After 5-core filtering on the training period we keep 82{,}454 users, 23{,}590 movies and 8.2M interactions (7.9M for training); ratings $\geq 3.5$ are implicit positives. A judged pair is \emph{serendipitous} if it meets any of the six definitions of~\cite{kotkov2018investigating}; 1{,}885 pairs remain eligible, 259 positive (13.7\%), and 158 users have a positive. A 7{,}451-user subsample (940K ratings) was used for tuning and seed repeats. Crucially, each user was surveyed about their \emph{least popular} liked movies, so popularity is built into the labels and every serendipity result must be compared with popularity (POP) and unpopularity (UNPOP) rankings.
 
-\paragraph{Leakage-free split.} Following~\cite{ji2023leakage} we use global time cut-offs (train $<$ 2016-12-30 $\leq$ val $<$ 2017-03-31 $\leq$ test); all statistics (popularity, co-occurrence, histories) use the training period only; survey pairs are removed from the interactions so that no model has seen a judged pair. Unit tests check these invariants.
+\paragraph{Leakage-free split.} We cut on global time~\cite{ji2023leakage}: train $<$ 2016-12-30 $\leq$ validation $<$ 2017-03-31 $\leq$ test. Popularity, co-occurrence and histories use the training period only, and survey pairs are removed from the interactions, so no model sees a judged pair (unit-tested). All hyperparameters, including $\lambda,\eta$, are chosen on validation; test is evaluated once.
 
-\paragraph{Relevance metrics.} Full-catalog NDCG@10 and Recall@10 on fixed 2{,}000-user samples, plus the NCF sampled protocol (1 held-out item vs.\ 100 negatives) for comparability~\cite{krichene2020sampled}. ItemCoverage@10, Tail\%@10 (least popular 10\%) and genre ILD@10 follow RecBole~\cite{zhao2021recbole}.
+\paragraph{Relevance metrics.} For held-out positives $T$ and a top-10 list $L$, \emph{Recall@10} $=|L\cap T|/|T|$, and \emph{NDCG@10} discounts each hit by $1/\log_2(1+\text{rank})$, normalised by the best achievable value, so it rewards ranking hits early. Both rank the \emph{full catalogue} for fixed 2{,}000-user samples. We also report the NCF-style sampled \emph{HR@10} (does the held-out item rank in the top 10 among 100 random negatives?), which is much easier and compresses differences~\cite{krichene2020sampled}.
 
-\paragraph{Serendipity metrics.} Each survey user's judged movies are ranked by a scorer. \emph{Strict} protocol: only judged movies. \emph{SerRec-style} protocol~\cite{pandey2018serrec}: judged movies plus 5 assumed non-serendipitous movies the user rated in the val/test window. We report NDCG@3 minus that of a random ranking (\dr), with 95\% user-bootstrap CIs; 158 users have a positive. Learned heads are scored by 5-fold user-grouped cross-fitting. Every hyperparameter, including $\lambda,\eta$, is chosen on validation; test is touched once.
+\paragraph{Beyond-accuracy metrics} (RecBole definitions~\cite{zhao2021recbole}). \emph{ItemCoverage@10}: share of the catalogue that appears in some user's top-10. \emph{Tail\%@10}: share of recommendations from the 10\% least popular movies. \emph{ILD@10}: mean pairwise genre distance within a list.
 
-A key property of the data: each user was surveyed about their \emph{least popular} liked movies. Popularity is therefore built into the labels, so popularity (POP) and unpopularity (UNPOP) are always reported as baselines.
+\paragraph{Serendipity metrics.} Each survey user's judged movies are ranked by a scorer and evaluated with NDCG@3 (\Nthree) on the binary serendipity label. The \emph{strict} protocol ranks only the judged movies; the \emph{SerRec-style} protocol~\cite{pandey2018serrec} adds 5 ``assumed non-serendipitous'' movies the user rated in the val/test window. Because list lengths vary, we report \dr: \Nthree{} minus its expectation under a random ranking of the same lists. A positive \dr{} whose 95\% user-bootstrap CI excludes zero means the scorer finds serendipitous movies better than chance. Learned heads are scored by 5-fold user-grouped cross-fitting.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Methods}
+\section{Method}
 \label{sec:method}
-\paragraph{Relevance backbone $R$.} NeuMF~\cite{he2017ncf} fuses a GMF branch ($u\odot i$, 32-d) and an MLP branch (64-d embeddings, layers to 16-d) and is trained with BCE and 4 sampled negatives. \emph{NeuMF-pre} initialises from separately trained GMF and MLP models and blends their output layers 0.5/0.5, as in the original paper; we fine-tune with AdamW (lr $10^{-3}$, batch 4096, early stopping on val NDCG@10). Adam with L2 and embedding std 0.01 collapsed the GMF branch, so we use AdamW and std 0.1. Baselines: Popularity, RecentPop (last-window popularity), ItemKNN, BPR-MF~\cite{rendle2009bpr}, GMF, MLP and NeuMF from scratch.
+\paragraph{Relevance backbone $R$.} NeuMF~\cite{he2017ncf} fuses a GMF branch ($p_u\odot q_i$, 32-d) and an MLP branch (64-d embeddings, layers down to 16-d), trained with binary cross-entropy and 4 sampled negatives per positive. \emph{NeuMF-pre} initialises both branches from separately trained GMF and MLP models and blends their output layers 0.5/0.5, as in the original paper; we fine-tune with AdamW (lr $10^{-3}$, batch 4096, early stopping on validation NDCG@10). Adam with L2 and embedding std 0.01 collapsed the GMF branch, so we use AdamW and std 0.1. Baselines: Popularity, RecentPop (popularity in the last training window), ItemKNN, BPR-MF, GMF, MLP and NeuMF from scratch.
 
-\paragraph{Serendipity head $S$ (SerRec transfer).} For a pair $(u,i)$ the frozen backbone gives $z_{ui}=[z^{\text{GMF}};z^{\text{MLP}}]\in\mathbb{R}^{48}$. A logistic layer (49 parameters) is fitted on standardised $z$ with L-BFGS, L2 and a $\sqrt{\text{neg}/\text{pos}}$ class weight. Because the backbone is frozen, $R$ is identical with and without the head (tested). Controls: random frozen $z$ (3 initialisations), explicit features with and without log-popularity, and $z$ plus 8 explicit features.
+\paragraph{Serendipity head $S$.} For a pair $(u,i)$ the frozen backbone yields its last hidden representation $z_{ui}=[z^{\text{GMF}};z^{\text{MLP}}]\in\mathbb{R}^{48}$. A logistic layer (49 parameters) on standardised $z$ is fitted to the survey labels with L-BFGS, L2 and a $\sqrt{\text{neg}/\text{pos}}$ class weight; because the backbone is frozen, $R$ is unchanged (unit-tested). Controls: random frozen $z$ (untrained backbone, 3 seeds), explicit features (Dn, Dg, Dc) with or without log-popularity, and $z$ plus 8 explicit features.
 
-\paragraph{Unexpectedness $D$.} \textbf{Dn}/\textbf{Db}: cosine distance between the item embedding and the centroid of the user's liked training items (NeuMF / BPR embeddings). \textbf{Dg}: 1 $-$ cosine between item genres and the user's genre profile. \textbf{Dc}: co-occurrence surprisal $-\log \frac{1}{|H_u|}\sum_{x\in H_u} p(i\mid x)$ with popularity smoothing, the user's own row removed. \textbf{Dk}: mean distance to the 10 nearest history items. $U$: unpopularity. \emph{Shuffled-history} variants compute $D$ from a different user's history (a derangement): if $D$ carries personal signal, shuffling must hurt.
+\paragraph{Unexpectedness $D$.} \textbf{Dn}/\textbf{Db}: cosine distance between the item embedding and the centroid of the user's liked training items (NeuMF / BPR embeddings). \textbf{Dg}: genre distance to the user's genre profile. \textbf{Dc}: co-occurrence surprisal $-\log\frac{1}{|H_u|}\sum_{x\in H_u}p(i\mid x)$, popularity-smoothed, with the user's own row removed. \textbf{Dk}: mean distance to the 10 nearest history items. $U$: unpopularity. A \emph{shuffled-history} control recomputes $D$ from another user's history: if $D$ is personal, shuffling must hurt.
 
-\paragraph{Explore re-ranker.} $F(u,i)=\lambda R+(1-\lambda)[\eta S+(1-\eta)D]$ with every term min-max normalised per user; $\lambda=1$ is the conventional list. We sweep $\lambda\in\{1,.9,.8,.7,.6,.5,0\}$ and $\eta\in\{0,.25,.5,.75,1\}$ over $D\in\{\text{Dn},\text{Dc},\text{Dk}\}$ (126 configurations). \emph{Matched-accuracy selection} picks the configuration with the best validation survey \Nthree{} among those losing at most 5\% (or 10\%) validation NDCG@10, and reports it once on test.
-
-\paragraph{Compute.} Tuning ran on a laptop CPU; full-data training and the reproduction ran on Google Colab and on an NVIDIA A100 of the Ruche cluster (SLURM; full chain ${\approx}6$ GPU-hours).
+\paragraph{Re-ranker and selection.} $F$ mixes the per-user min-max normalised scores (\cref{fig:pipeline}). We sweep $\lambda\in\{1,.9,.8,.7,.6,.5,0\}$, $\eta\in\{0,.25,.5,.75,1\}$ and $D\in\{\text{Dn},\text{Dc},\text{Dk}\}$ (126 configurations). \emph{Matched-accuracy selection} keeps configurations losing at most 5\% (or 10\%) validation NDCG@10, picks the best validation \Nthree, and evaluates only that one on test. We use PyTorch; full-data runs took ${\approx}6$ GPU-hours on an A100 (Ruche cluster).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Results}
+\section{Experiments}
 \label{sec:results}
 
 \subsection{RQ1: relevance}
@@ -104,68 +124,100 @@ NeuMF       & .109{\scriptsize$\pm$.006} & .075 & .106 & .751 \\
 NeuMF-pre   & \textbf{.116}{\scriptsize$\pm$.006} & .081 & .112 & .751 \\
 \bottomrule
 \end{tabular}
-\caption{Relevance, full-catalog NDCG@10 (HR@10$^s$: sampled 1-vs-100 protocol). Subsample: hyperparameters tuned on validation, test after a train+val refit. Full data: subsample hyperparameters, no re-tuning.}
+\caption{Relevance: full-catalog NDCG@10 and sampled HR@10$^s$ (higher is better). Subsample: all models tuned, test after a train+val refit, mean $\pm$ sd over 3 seeds. Full data: subsample hyperparameters, not re-tuned.}
 \label{tab:rel}
 \end{table}
 
-\Cref{tab:rel} shows that pretraining matters: NeuMF-pre beats NeuMF from scratch on both data sizes (full data .112 vs .106). With all models tuned (subsample), NeuMF-pre beats BPR-MF in all three seeds; the paired bootstrap differences are $+.007$, $+.013$ and $+.012$ NDCG@10, the last two with CIs excluding 0. On the full data with transferred hyperparameters BPR is ahead (.119 vs .112), so the NeuMF advantage is real but fragile. Because the split is temporal, RecentPop is the strongest model overall; adding a validation-weighted recency term lifts every model to ${\approx}.16$ on the subsample. NeuMF-pre remains the backbone because RQ2--3 need its representation. The sampled protocol compresses all differences~\cite{krichene2020sampled}.
+Pretraining matters (\cref{tab:rel}): NeuMF-pre beats NeuMF from scratch on both data sizes (full data .112 vs.\ .106). With every model tuned (subsample), NeuMF-pre also beats BPR-MF in all three seeds (paired bootstrap differences $+.007$, $+.013$, $+.012$; the last two exclude zero). On the full data, with transferred rather than re-tuned hyperparameters, BPR-MF leads (.119 vs.\ .112), so the NeuMF advantage is real but depends on tuning. On a temporal split recency is the strongest signal: RecentPop wins overall, and a validation-weighted recency term lifts every model to ${\approx}.16$ on the subsample. The sampled HR@10 squeezes all personalised models into .74--.76, so full-catalog metrics are needed to separate them.
 
 \subsection{Reproducing SerRec}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figs/tradeoff.png}\\[2pt]
+  \includegraphics[width=0.74\linewidth]{figs/beyond_accuracy.png}
+  \caption{Explore Mode on the full data as $\lambda$ goes from 1 (conventional NeuMF) to 0 (pure exploration); one curve per exploration term. \textbf{Top: accuracy--serendipity trade-off.} $x$: full-catalog test NDCG@10 (relevance); $y$: survey \Nthree{} (serendipity); points move right-to-left as $\lambda$ decreases; dotted line: random ranking. Strict protocol (left): gains above random appear only after NDCG@10 has collapsed; SerRec-style (right): curves follow the unpopularity term $U$. \textbf{Bottom: beyond-accuracy metrics vs.\ $\lambda$.} ItemCoverage@10 (share of the catalogue recommended to anyone) nearly triples at $\lambda\approx.7$--.8; Tail\%@10 (share of long-tail items) grows only with popularity-aware terms (Dc, $U$); genre ILD@10 (within-list diversity) grows with every term.}
+  \label{fig:tradeoff}
+\end{figure*}
+
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 Setting & Rand. & POP & UNPOP & NoTL & SerRec \\
 \midrule
-Paper (1 split)~\cite{pandey2018serrec} & .326 & .061 & .502 & .542 & .627 \\
+Paper~\cite{pandey2018serrec} (1 split) & .326 & .061 & .502 & .542 & .627 \\
 \midrule
 Ours, 20 splits      & .255 & .045 & .449 & .318 & .469 \\
-\quad NoTL to convergence & .255 & .045 & .449 & .317 & .469 \\
+\quad NoTL converged & .255 & .045 & .449 & .317 & .469 \\
 \quad batch 256 (paper)   & .255 & .045 & .449 & .318 & .466 \\
 \quad unrated negatives   & .255 & \textbf{.369} & \textbf{.020} & .238 & .474 \\
-Ours, 200 splits: mean & .255 & .041 & .453 & -- & .475 \\
+200 splits: mean & .255 & .041 & .453 & -- & .475 \\
 \quad best split       & .282 & .114 & .618 & -- & .612 \\
 \quad splits $\geq$ paper & 0\% & 21\% & 17\% & -- & 0\% \\
 \bottomrule
 \end{tabular}
-\caption{SerRec reproduction, NDCG@3 (paper protocol: GMF-8/MLP-[64,32,16,8], 75/25 user split, ${\sim}39$ test users, 5 assumed negatives per user). Standard deviation over splits ${\approx}.05$ for SerRec/UNPOP.}
+\caption{SerRec reproduction, \Nthree{} under the paper's protocol (GMF-8 / MLP-[64,32,16,8], 75/25 user split, ${\sim}39$ test users, 5 assumed negatives per user). NoTL: same head without transfer. Split-to-split sd ${\approx}.05$.}
 \label{tab:repro}
 \end{table}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{figs/repro_split_luck.png}
-  \caption{\Nthree{} of SerRec and UNPOP over 200 random 75/25 user splits. The paper's UNPOP value is typical; its SerRec value (0.627) lies beyond all 200 splits.}
+  \includegraphics[width=0.9\linewidth]{figs/repro_split_luck.png}
+  \caption{How much one split varies: \Nthree{} of SerRec (blue) and UNPOP (orange) over 200 random 75/25 user splits; dashed lines mark the paper's values. The paper's UNPOP value is a typical draw, but its SerRec value (0.627) lies beyond all 200 splits.}
   \label{fig:luck}
 \end{figure}
 
-We re-implemented SerRec with the paper's architecture and protocol (\cref{tab:repro}). The \emph{ordering} reproduces (POP $<$ Random $<$ NoTL $<$ UNPOP $\leq$ SerRec) and POP/UNPOP are close to the paper, but SerRec reaches .469, not .627. Training NoTL to convergence (50--73 epochs) and using the paper's batch size of 256 change nothing; pretraining losses were flat by epoch 20. With only ${\sim}39$ test users a single split is noisy, so we drew 200 splits (\cref{fig:luck}): the paper's POP and UNPOP values are reached by about one split in five, its SerRec value by none (best .612, $z{=}{+}2.9$). Relative to random, the paper's gain ($+.301$) is matched by 5\% of our splits. SerRec beats UNPOP in only 66\% of splits (mean $+.022$).
-
-The paper does not specify where assumed negatives come from. Drawing them from movies the user never rated (mostly obscure) \emph{flips} the popularity baselines (POP .045$\rightarrow$.369, UNPOP .449$\rightarrow$.020) while SerRec stays at .474: its score measures how well it separates surveyed movies from whichever negatives were sampled.
+We re-implemented SerRec with the paper's architecture and protocol (\cref{tab:repro}). The \emph{ordering} reproduces (POP $<$ Random $<$ NoTL $<$ UNPOP $\leq$ SerRec) and POP and UNPOP are close to the published values, but SerRec reaches .469 instead of .627, and transfer (SerRec vs.\ NoTL) helps less than claimed. We tested three explanations. \emph{Convergence}: pretraining losses were flat by epoch 20, the head is fitted to convergence, and NoTL trained to convergence (50--73 epochs) stays at .317. \emph{Batch size}: the paper's batch of 256 gives .466. \emph{Split luck}: with ${\sim}39$ test users one split is noisy, so we drew 200 (\cref{fig:luck}). One split in five reaches the paper's POP and UNPOP values, none its SerRec value (best .612, $z{=}{+}2.9$); relative to random, the paper's gain ($+.301$) is matched by 5\% of splits. SerRec beats UNPOP in only 66\% of splits (mean $+.022$). Finally, the paper does not say where assumed negatives come from: drawing them from movies the user never rated (mostly obscure) \emph{flips} the baselines (POP .045$\rightarrow$.369, UNPOP .449$\rightarrow$.020) while SerRec stays at .474. Under this protocol a high score mostly measures separation from whichever negatives were sampled, which motivates our strict protocol.
 
 \subsection{RQ2: transfer and the popularity confound}
 \begin{table}[t]
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Head features (\#params) & Strict \dr & SerRec-style \dr & AUC$^\dagger$ \\
+Features (\#params) & Strict \dr & SerRec-style \dr \\
 \midrule
-pretrained $z$ (49)        & \textbf{+.053}{\scriptsize\,[.012,.102]} & +.138{\scriptsize\,[.078,.200]} & .597 \\
-random frozen $z$ (49)     & $-$.016{\scriptsize\,[$-$.040,.056]} & +.010{\scriptsize\,[$-$.003,.097]} & .464 \\
-explicit + pop.\ (5)       & +.044{\scriptsize\,[$-$.017,.100]} & \textbf{+.148}{\scriptsize\,[.093,.209]} & .533 \\
-explicit w/o pop.\ (4)     & +.046{\scriptsize\,[$-$.011,.101]} & +.134{\scriptsize\,[.079,.196]} & .516 \\
-$z$ + 8 features (57)      & +.062{\scriptsize\,[.015,.109]} & +.132{\scriptsize\,[.073,.191]} & .612 \\
+pretrained $z$ (49)        & \textbf{+.053}{\scriptsize[.012,.102]} & +.138{\scriptsize[.078,.200]} \\
+random $z$ (49) & $-$.016{\scriptsize[$-$.040,.056]} & +.010{\scriptsize[$-$.003,.097]} \\
+explicit + pop.\ (5) & +.044{\scriptsize[$-$.017,.100]} & \textbf{+.148}{\scriptsize[.093,.209]} \\
+explicit, no pop.\ (4) & +.046{\scriptsize[$-$.011,.101]} & +.134{\scriptsize[.079,.196]} \\
+$z$ + 8 features (57)      & +.062{\scriptsize[.015,.109]} & +.132{\scriptsize[.073,.191]} \\
 \bottomrule
 \end{tabular}
-\caption{Transfer on the full data (cross-fitted). \dr: NDCG@3 minus random, 95\% CI. $^\dagger$SerRec-style protocol.}
+\caption{Transfer (full data, cross-fitted): \dr{} with 95\% CI of logistic heads on different features. A CI above zero means better than chance.}
 \label{tab:transfer}
 \end{table}
 
-Pretrained features clearly beat random frozen features under both protocols (\cref{tab:transfer}), so the NeuMF representation does carry information about the labels. Under the SerRec-style protocol, however, a 5-feature head with log-popularity is as good. A logistic regression of the label makes the confound explicit: the relevance percentile alone has a coefficient of $-0.22$ $[-0.35,-0.07]$; adding log-popularity moves it to $+0.09$ $[-0.12,0.30]$ while popularity stays at $-0.51$ $[-0.72,-0.29]$. The SerRec head ($-0.07$) and Dc ($0.00$) add nothing once popularity is in the model. Under the \emph{strict} protocol, where the assumed negatives are absent, only the pretrained $z$ has a CI above zero---weak evidence of transfer beyond popularity. Class weighting raises AUC (.637 with inverse weights) but not NDCG@3.
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Regressors & score coef. & log-pop.\ coef. & AUC \\
+\midrule
+$R$ (rank) & $-$.22{\scriptsize\,[$-$.35,$-$.07]} & -- & .610 \\
+log-pop. & -- & $-$.43{\scriptsize\,[$-$.58,$-$.29]} & .628 \\
+$R$ + log-pop. & +.09{\scriptsize\,[$-$.12,.30]} & $-$.51{\scriptsize\,[$-$.72,$-$.29]} & .627 \\
+$S$ + log-pop. & $-$.07{\scriptsize\,[$-$.23,.07]} & $-$.45{\scriptsize\,[$-$.61,$-$.31]} & .628 \\
+Dn + log-pop. & +.14{\scriptsize\,[.00,.30]} & $-$.40{\scriptsize\,[$-$.55,$-$.25]} & .633 \\
+\bottomrule
+\end{tabular}
+\caption{Popularity confound: logistic regression of the serendipity label (SerRec-style protocol, standardised coefficients, user-cluster bootstrap CIs). Once log-popularity enters, the model scores lose their effect.}
+\label{tab:h1}
+\end{table}
 
-\subsection{Unexpectedness: is it personal?}
+The NeuMF representation does carry information about the labels (\cref{tab:transfer}): pretrained $z$ reaches $+.138$ under the SerRec-style protocol (AUROC .597), whereas random frozen features of the same size reach only $+.010$ (AUROC .464). But a head on three unexpectedness features plus log-popularity is just as good ($+.148$), and \cref{tab:h1} shows why: the relevance rank alone predicts the label (negatively---highly ranked, popular movies are rarely judged serendipitous), yet once log-popularity is added its effect vanishes ($+.09$, CI spanning zero) while popularity stays strong ($-.51$); the SerRec score adds nothing either. Under the \emph{strict} protocol, which has no assumed negatives, pretrained $z$ is the only feature set whose CI clears zero ($+.053$): weak but genuine evidence of transfer beyond popularity. Class re-weighting raises AUROC (.637) but not \Nthree.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.46\linewidth]{figs/demo_default_crop.png}\hspace{0.03\linewidth}%
+  \includegraphics[width=0.46\linewidth]{figs/demo_longtail_crop.png}
+  \caption{Streamlit demo (full-data model, one Drama/Thriller fan). Top: comparison metrics, with the change vs.\ the conventional list in small print. Below: conventional ($\lambda=1$) and Explore lists; green rows are new. Left: $\lambda=0.9$ keeps 7 of 10 items. Right: $\lambda=0.6$ with unpopularity boost 0.5 swaps in long-tail films (median likes $801\rightarrow8$).}
+  \label{fig:demo}
+\end{figure*}
+
+\subsection{Is unexpectedness personal?}
 \begin{table}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
@@ -182,32 +234,32 @@ Dc (co-occ.) & +.050 & +.019 & .186 & .018 \\
 Dk (KNN)     & +.010 & $-$.010 & .229 & .078 \\
 \bottomrule
 \end{tabular}
-\caption{Unexpectedness on the full data, using the user's own vs.\ a shuffled history. Partial Spearman $\rho$ with the survey's ``surprising'' item ($s_5$), controlling for log-popularity.}
+\caption{$D$ from the user's own vs.\ a shuffled history (full data): strict \dr{} and Spearman correlation with ``the movie surprised me'' ($s_5$) controlling for log-popularity. A drop when shuffling means $D$ is personal.}
 \label{tab:D}
 \end{table}
 
-On the subsample, shuffled histories scored as well as real ones, i.e.\ $D$ behaved like an item property. On the full data the picture changes (\cref{tab:D}): under the strict protocol NeuMF-embedding distance gives $+.061$ $[.012,.113]$ with the user's own history but only $+.011$ shuffled, and its popularity-controlled correlation with ``this movie surprised me'' drops from .197 to .035. Dc behaves similarly. Under the SerRec-style protocol shuffling barely matters (Dc .170 vs .137), again because that protocol mostly rewards unpopularity.
+A personal $D$ should fail when computed from someone else's history; on the subsample it did not, behaving like an item property (obscurity). On the full data (\cref{tab:D}), NeuMF-embedding distance gives strict $+.061$ $[.012,.113]$ with the user's own history but $+.011$ shuffled, and its popularity-controlled correlation with ``surprised me'' drops from .197 to .035; co-occurrence surprisal behaves similarly, genre distance is not personal. Under the SerRec-style protocol shuffling barely matters (Dc .170 vs.\ .137), again because that protocol rewards unpopularity.
 
 \subsection{RQ3: Explore Mode}
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.78\linewidth]{figs/tradeoff.png}
-  \includegraphics[width=0.85\linewidth]{figs/beyond_accuracy.png}
-  \caption{Top: survey \Nthree{} vs.\ full-catalog test NDCG@10 as $\lambda$ goes from 1 (right) to 0 (left), for each exploration term; dotted line: random ranking. Bottom: beyond-accuracy metrics vs.\ $\lambda$ (full data, test users).}
-  \label{fig:tradeoff}
-\end{figure*}
 
-\Cref{fig:tradeoff} shows the trade-off. Every exploration term raises catalogue coverage (0.10 at $\lambda=1$ to 0.27--0.37 at $\lambda\in[.7,.8]$), tail exposure and genre diversity (ILD .63$\rightarrow$.82), so the slider does what it promises for beyond-accuracy goals. Judged serendipity improves as $\lambda$ decreases---under the strict protocol $(S+\text{Dn})/2$ reaches $+.083$ at $\lambda=0$---but the steep part of the curve lies where NDCG@10 has already collapsed. Under the SerRec-style protocol the curves mirror the unpopularity term.
+\Cref{fig:tradeoff} (top) shows what the slider costs and buys in judged serendipity. Under the strict protocol conventional NeuMF ranks serendipitous movies slightly \emph{worse} than chance ($-.020$ at $\lambda=1$); every term rises as $\lambda$ falls, and $(S+\text{Dn})/2$ reaches $+.083$ at $\lambda=0$, but the steep part of each curve lies where NDCG@10 has already dropped below .03. Under the SerRec-style protocol the curves track the unpopularity term. The benefits are clearer on beyond-accuracy metrics (\cref{fig:tradeoff}, bottom): coverage rises from 0.10 to 0.27--0.37 at $\lambda\in[.7,.8]$ (and falls at $\lambda=0$, when everyone gets the same obscure titles), long-tail exposure grows with Dc and $U$, and diversity (ILD) grows from .63 to .82.
 
-At matched accuracy the validation choice was $\lambda=0.9$ with Dn ($\eta=1$) for both budgets. On test it costs 3\% NDCG@10 (.1085 vs .1120) and moves strict \dr{} from $-.045$ (plain NeuMF) to $-.019$ $[-.119,.082]$, and SerRec-style from $-.201$ to $-.173$: the right direction but not significant. Users with narrow historical genre diversity benefit more (strict, $\lambda=0$: $+.056$ $[-.006,.121]$, $n{=}81$) than broad users ($+.015$, $n{=}77$), consistent with exploration helping most where the history is most homogeneous. Finally, the demo (\cref{fig:demo}) exposes a caveat: with Dn alone, moderate $\lambda$ can recommend \emph{more} popular films for some users (median likes 1{,}410$\rightarrow$8{,}039 at $\lambda=0.6$), because embedding distance is not popularity-aware; the unpopularity boost is needed to reach the long tail.
+
+\textbf{Matched accuracy} answers RQ3. Within a 5\% or 10\% validation NDCG@10 budget, validation selects mild exploration ($\lambda=0.9$ with Dn, $\eta=1$; for the SerRec-style 10\% budget $(S{+}\text{Dc}{+}U)/3$). Evaluated once on test, this costs 3\% NDCG@10 (.1085 vs.\ .1120) and moves strict \dr{} from $-.045$ (conventional) to $-.019$ $[-.12,.08]$, and SerRec-style \dr{} from $-.201$ to $-.173$: the right direction, but the CIs include the conventional values, so the gain is not significant. Users whose history covers few genres benefit more from exploration (strict, $\lambda=0$: $+.056$ $[-.006,.121]$, $n{=}81$) than broad users ($+.015$, $n{=}77$).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Conclusion and limitations}
+\section{Interactive demo}
+\label{sec:demo}
+To make the trade-off tangible we built a Streamlit application (\cref{fig:demo}). A sidebar selects one of 40 cached users and sets $\lambda$, $\eta$, the unexpectedness measure (Dn, Dc or Dk), an optional unpopularity boost and the list length. Four metrics make the slider's effect visible: \emph{overlap} with the conventional list, \emph{median popularity} (likes) of the recommended movies, \emph{distinct genres}, and the share of items from a \emph{genre new to the user}. Both lists are shown side by side; each Explore item carries its $R$, $S$ and $D$ scores and a plain-language reason (familiar or new genres, how well known it is), and an expander summarises the offline findings. All scores are precomputed once with the full-data backbone (25\,MB cache), so moving a slider only re-weights cached vectors: it responds instantly without a GPU, and $\lambda=1$ reproduces the conventional list exactly (tested). The demo also revealed a caveat hidden by aggregate metrics: with Dn alone, moderate exploration can recommend \emph{more} popular films for some users (median likes 801$\rightarrow$8{,}039 at $\lambda=0.6$), because embedding distance ignores popularity; the unpopularity boost is needed to reach the long tail.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
 \label{sec:conclusion}
-We built a controllable serendipity recommender and evaluated it as carefully as the only labelled dataset allows. Pretraining makes NeuMF competitive with BPR-MF, but the advantage depends on tuning. SerRec's ranking of methods reproduces; its headline number does not, and its gain over ranking unpopular movies first is small and split-dependent, because the survey design ties serendipity labels to unpopularity. Once popularity is controlled, a small personal signal remains on the full data under a strict protocol, carried by NeuMF features and NeuMF-embedding unexpectedness. Explore Mode is therefore best understood as a transparent control over diversity, coverage and long-tail exposure whose serendipity benefit offline labels can suggest but not establish.
+Pretraining makes NeuMF competitive with BPR-MF, but the advantage depends on tuning (RQ1). SerRec's ranking of methods reproduces, its headline number does not, and its margin over ranking unpopular movies first is small and split-dependent. Under the paper's protocol the learned serendipity signal is item unpopularity; under a strict protocol on the full data a small personal signal remains (RQ2). Explore Mode is a transparent, effective control over coverage, long-tail exposure and diversity, but offline labels can suggest, not establish, that it increases serendipity (RQ3).
+\textbf{Limitations.} With 158 positive users, effects below ${\approx}.05$ \Nthree{} are undetectable; labels are retrospective and carry the original system's selection bias; full-data models use one seed. Next steps: popularity-controlled labels or an online study with the demo.
 
-\textbf{Limitations.} Only 158 survey users have a positive, so effects below ${\approx}.05$ NDCG@3 are undetectable; labels are retrospective and all judged movies were recommended by the original system (selection bias); full-data models use one seed and subsample hyperparameters. Popularity-controlled labels or an online study with the demo are the natural next steps.
-
+\clearpage
+\raggedbottom
 {
     \small
     \bibliographystyle{ieeenat_fullname}

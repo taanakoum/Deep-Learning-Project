@@ -92,4 +92,4 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [ ] Slides, report, demo rehearsal.
 - [x] Demo screenshots (full-data model) in `docs/demo/`; README: demo, models/weights table, figure gallery.
 - [x] CVPR-template report source in `report/` (main.tex, main.bib, cvpr kit files, figs/). Structure and citations checked.
-- [ ] Compile report/main.pdf (no LaTeX on the laptop: Overleaf or Tectonic) and check the 5-page limit.
+- [x] report/main.pdf compiled (Tectonic): 5 body pages + references page; authors Mohammad Taan Al Akoum, Dana Saad. Local .venv (CPU torch + requirements) verified with all tests.

@@ -19,8 +19,8 @@ The Streamlit app runs on the full-data model (NeuMF-pre trained on Ruche, 40 ca
 |---|---|---|
 | ![default](docs/demo/demo_default.png) | ![explore](docs/demo/demo_explore.png) | ![long tail](docs/demo/demo_longtail.png) |
 
-- With NeuMF distance alone, moderate exploration can pick *more* popular films for this user: median likes rise from 1,410 to 8,039. Embedding distance does not take popularity into account.
-- The unpopularity boost moves the list to the long tail: median likes fall to 8.
+- With NeuMF distance alone, moderate exploration can pick *more* popular films for this user: median likes rise from 801 (conventional list) to 8,039. Embedding distance does not take popularity into account.
+- The unpopularity boost moves the list to the long tail: median likes fall from 801 to 8.
 
 ## Models and weights
 All trained on the full dataset on Ruche (A100), except the reproduction models. Weights are not in git because of their size; they are in the Ruche archive `explore_results.tar.gz` (unpacked to `results_full/checkpoints/`).
@@ -81,9 +81,16 @@ PROGRESS.md            chronological development log and task tracker
 ```
 
 ## Setup
-```bash
-pip install -r requirements.txt
+A local virtual environment (`.venv/`, CPU PyTorch) holds everything needed to run the code, tests, notebooks and demo:
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python -m pip install -r requirements.txt pytest nbconvert jupyter
+.venv\Scripts\Activate.ps1          # then: python src/..., streamlit run app/streamlit_app.py
 ```
+On Linux/macOS use `.venv/bin/...`. On a GPU machine, install the CUDA build of torch instead (see `slurm/` for Ruche).
+
+**Report:** `report/main.tex` uses the official CVPR author kit. Build it with any LaTeX distribution (`pdflatex main && bibtex main && pdflatex main && pdflatex main`), with Tectonic (`tectonic -X compile main.tex`) or on Overleaf (upload the `report/` folder).
 **Data (not in the repo; the licence forbids redistribution).** Download `serendipity-sac2018.zip` from https://grouplens.org/datasets/serendipity-2018/. Unzip it so that the CSVs sit in `data/raw/serendipity-sac2018/` (`training.csv`, `answers.csv`, `movies.csv`, ...). Checkpoints go to `checkpoints/`, which is also git-ignored.
 
 ## How to run
