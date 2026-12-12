@@ -18,6 +18,7 @@
 \setlength{\textfloatsep}{8pt}
 \setlength{\intextsep}{8pt}
 \raggedbottom
+\renewcommand{\paragraph}[1]{\par\vspace{0.45em}\noindent\textbf{#1}\hspace{0.4em}}
 
 \title{Explore Mode: Controllable Serendipitous Recommendation\\and What Offline Serendipity Labels Can Show}
 
@@ -62,7 +63,7 @@ MovieLens Serendipity-2018~\cite{kotkov2018investigating} is an exception: 481 u
 \node[box=2.8cm, fill=orange!18] (R) at (8.25,1.15) {$R$: relevance score};
 \node[box=2.8cm, fill=orange!18] (S) at (8.25,0) {$S$: SerRec head on $z_{ui}$ (fitted on survey labels)};
 \node[box=2.8cm, fill=orange!18] (D) at (8.25,-1.15) {$D$: unexpectedness vs.\ user history (Dn, Dc, Dk)};
-\node[box=3.7cm, fill=green!12] (F) at (12.35,0) {$F=\lambda R\;+$\\$(1-\lambda)\,[\eta S+(1-\eta)D]$\\{\scriptsize all scores min-max normalised per user}};
+\node[box=3.7cm, fill=green!12] (F) at (12.35,0) {$F=\lambda R+(1-\lambda)X$\\$X=\eta S+(1-\eta)D$\\[1pt]{\scriptsize scores normalised per user}};
 \node[box=1.1cm] (top) at (15.3,0) {Top-$k$ list};
 \draw[arr] (inter) -- (pre); \draw[arr] (pre) -- (neu);
 \draw[arr] (neu.east) -- ++(0.35,0) |- (R.west);
@@ -98,7 +99,7 @@ MovieLens Serendipity-2018~\cite{kotkov2018investigating} is an exception: 481 u
 
 \paragraph{Serendipity head $S$.} For a pair $(u,i)$ the frozen backbone yields its last hidden representation $z_{ui}=[z^{\text{GMF}};z^{\text{MLP}}]\in\mathbb{R}^{48}$. A logistic layer (49 parameters) on standardised $z$ is fitted to the survey labels with L-BFGS, L2 and a $\sqrt{\text{neg}/\text{pos}}$ class weight; because the backbone is frozen, $R$ is unchanged (unit-tested). Controls: random frozen $z$ (untrained backbone, 3 seeds), explicit features (Dn, Dg, Dc) with or without log-popularity, and $z$ plus 8 explicit features.
 
-\paragraph{Unexpectedness $D$.} \textbf{Dn}/\textbf{Db}: cosine distance between the item embedding and the centroid of the user's liked training items (NeuMF / BPR embeddings). \textbf{Dg}: genre distance to the user's genre profile. \textbf{Dc}: co-occurrence surprisal $-\log\frac{1}{|H_u|}\sum_{x\in H_u}p(i\mid x)$, popularity-smoothed, with the user's own row removed. \textbf{Dk}: mean distance to the 10 nearest history items. $U$: unpopularity. A \emph{shuffled-history} control recomputes $D$ from another user's history: if $D$ is personal, shuffling must hurt.
+\paragraph{Unexpectedness $D$.} \textbf{Dn}/\textbf{Db}: cosine distance between the item embedding and the centroid of the user's liked training items (NeuMF / BPR embeddings). \textbf{Dg}: genre distance to the user's genre profile. \textbf{Dc}: co-occurrence surprisal $-\log\big(|H_u|^{-1}\textstyle\sum_{x\in H_u}p(i\mid x)\big)$, popularity-smoothed, with the user's own row removed. \textbf{Dk}: mean distance to the 10 nearest history items. $U$: unpopularity. A \emph{shuffled-history} control recomputes $D$ from another user's history: if $D$ is personal, shuffling must hurt.
 
 \paragraph{Re-ranker and selection.} $F$ mixes the per-user min-max normalised scores (\cref{fig:pipeline}). We sweep $\lambda\in\{1,.9,.8,.7,.6,.5,0\}$, $\eta\in\{0,.25,.5,.75,1\}$ and $D\in\{\text{Dn},\text{Dc},\text{Dk}\}$ (126 configurations). \emph{Matched-accuracy selection} keeps configurations losing at most 5\% (or 10\%) validation NDCG@10, picks the best validation \Nthree, and evaluates only that one on test. We use PyTorch; full-data runs took ${\approx}6$ GPU-hours on an A100 (Ruche cluster).
 
@@ -238,8 +239,9 @@ Finally, which setting would a practitioner pick? \textbf{Matched-accuracy selec
 \label{sec:demo}
 \begin{figure}[!ht]
   \centering
-  \includegraphics[width=\linewidth]{figs/demo_default_crop.png}\\[3pt]
-  \includegraphics[width=\linewidth]{figs/demo_longtail_crop.png}
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+  \fbox{\includegraphics[width=0.97\linewidth]{figs/demo_default_crop.png}}\\[7pt]
+  \fbox{\includegraphics[width=0.97\linewidth]{figs/demo_longtail_crop.png}}}
   \caption{Streamlit demo for one Drama/Thriller fan: metrics (change vs.\ the conventional list in small print) and both lists; green rows are new. Top: $\lambda=0.9$ keeps 7 of 10 items. Bottom: $\lambda=0.6$ with unpopularity boost 0.5 yields long-tail films (median likes $801\rightarrow8$).}
   \label{fig:demo}
 \end{figure}
