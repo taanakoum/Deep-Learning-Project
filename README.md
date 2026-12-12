@@ -64,6 +64,7 @@ src/
   run_final.py         RQ2 + RQ3: transfer, unexpectedness, controls, Explore sweep, λ/η selection, segments
   repro_serrec.py      faithful reproduction of the SerRec paper (Pandey et al., CIKM 2018)
   make_figures.py      results/tables.md + results/figures/*.png, generated only from the JSONs
+  make_report_figs.py  report/figs/fig_tradeoff.png + fig_beyond.png (column-width report figures)
   demo.py              cached scores for the interactive demo
 notebooks/
   01_data_preparation.ipynb
