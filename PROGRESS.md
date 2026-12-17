@@ -89,7 +89,9 @@ Evidence used: NCF repos (guoyang9, hexiangnan, yihong-chen: NeuMF-from-scratch 
 - [x] Strict protocol on full data: pretrained z +0.053 (CI > 0); Dn +0.061 vs shuffled +0.011 → a small personal signal. H1 confound confirmed under the SerRec-style protocol.
 - [x] Matched accuracy (λ=0.9, Dn): better than plain NeuMF but not significant.
 - [x] Tables/figures regenerated; README updated; full-data Streamlit demo verified headless.
-- [ ] Slides, report, demo rehearsal.
+- [x] Report (report/main.pdf).
+- [x] Slides: presentation/ExploreMode_presentation.pptx (12 slides, Mohammad 1-6, Dana 7-12, speaker notes; built by presentation/build_slides.js with pptxgenjs).
+- [ ] Demo rehearsal.
 - [x] Demo screenshots (full-data model) in `docs/demo/`; README: demo, models/weights table, figure gallery.
 - [x] CVPR-template report source in `report/` (main.tex, main.bib, cvpr kit files, figs/). Structure and citations checked.
 - [x] report/main.pdf compiled (Tectonic): 5 body pages + references page; authors Mohammad Taan Al Akoum, Dana Saad. Local .venv (CPU torch + requirements) verified with all tests.
