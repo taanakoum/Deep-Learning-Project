@@ -144,7 +144,7 @@ s.addNotes("Mohammad: Recommenders trained only for accuracy narrow what people 
 // =====================================================================
 s = pres.addSlide({ masterName: "CONTENT_M", sectionTitle: "Mohammad: problem and method" });
 s.addText("Data: real serendipity judgements", { placeholder: "title" });
-const stats = [["~10M", "ratings"], ["104,661", "users"], ["481", "survey users"], ["2,150", "judged user–movie pairs"]];
+const stats = [["10M", "ratings"], ["104,661", "users"], ["481", "survey users"], ["2,150", "judged user–movie pairs"]];
 stats.forEach(([n, l], i) => {
   const x = 0.5 + i * 2.3;
   card(s, x, 1.25, 2.1, 1.15, HEX.lt2, "stat" + i);
